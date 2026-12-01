@@ -189,9 +189,52 @@ export function refBust(g, who, o, rim = { dx: 4, dy: -2, color: "rgba(255,236,2
     fillP(g, mono, grad(g, tw, 0, -tw, 0, L ? C.levaTunic : C.gromTunic, L ? C.levaTunicSh : C.gromTunicSh));
     if (!mono) { g.strokeStyle = C.strap; g.lineWidth = 9; g.beginPath(); g.moveTo(tw * 0.5, 80); g.lineTo(-tw * 0.3, 240); g.stroke(); }
     g.beginPath(); g.moveTo(-11, 34); g.lineTo(11, 34); g.lineTo(13, 64); g.lineTo(-13, 64); g.closePath(); fillP(g, mono, C.skinSh);
-    g.beginPath(); g.ellipse(0, 64, 44, 18, 0, 0, Math.PI * 2); fillP(g, mono, L ? C.levaScarf : C.gromScarf);
-    if (!mono) { g.strokeStyle = "rgba(0,0,0,0.15)"; g.lineWidth = 2.4; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(-38, 64 + i * 8); g.lineTo(38, 64 + i * 8); g.stroke(); } }
+    g.beginPath(); g.moveTo(-34, 58); g.quadraticCurveTo(0, 50, 34, 58); g.quadraticCurveTo(38, 72, 30, 78); g.quadraticCurveTo(0, 86, -30, 78); g.quadraticCurveTo(-38, 72, -34, 58); g.closePath(); fillP(g, mono, L ? C.levaScarf : C.gromScarf);
+    if (!mono) { g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-30, 68); g.quadraticCurveTo(0, 74, 30, 68); g.stroke(); }
     refFace(g, who, Object.assign({ helmet: o.helmet, turn: 0.2 }, o.face || {}), mono);
+    g.restore();
+  };
+  if (rim) { g.save(); g.translate(rim.dx, rim.dy); draw(rim.color); g.restore(); }
+  draw();
+}
+
+// Старейшина в стиле референса: серая шапка-капюшон, белая пышная борода, слепые молочные глаза, посох-арматура
+export function elderRef(g, o, rim = { dx: 4, dy: -2, color: "rgba(200,240,235,0.85)" }) {
+  const s = o.size / 100, t = o.t || 0, thump = o.thump || 0;
+  const draw = (mono?) => {
+    g.save(); g.translate(o.cx, o.cy); g.scale(s, s);
+    // плечи, плащ
+    g.beginPath(); g.moveTo(-120, 260); g.bezierCurveTo(-116, 120, -80, 70, -26, 56); g.lineTo(26, 56); g.bezierCurveTo(80, 70, 116, 120, 120, 260); g.closePath();
+    fillP(g, mono, grad(g, 100, 0, -100, 0, "#6e6a70", "#4a4650"));
+    g.beginPath(); g.ellipse(0, 58, 46, 16, 0, 0, Math.PI * 2); fillP(g, mono, "#a8452c");
+    // лицо
+    g.beginPath(); g.moveTo(-30, -16); g.bezierCurveTo(-31, 12, -26, 32, -11, 42); g.quadraticCurveTo(0, 46, 11, 42); g.bezierCurveTo(26, 32, 31, 12, 30, -16); g.bezierCurveTo(27, -50, -27, -50, -30, -16); g.closePath();
+    fillP(g, mono, grad(g, 30, 0, -30, 0, "#c9926b", "#9c6648"));
+    if (!mono) {
+      g.strokeStyle = "rgba(90,50,35,0.45)"; g.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-14, -22 + i * 4); g.quadraticCurveTo(0, -24 + i * 4, 14, -22 + i * 4); g.stroke(); }
+      for (const sd of [-1, 1]) {
+        const cx = sd * 12, cy = 2;
+        g.fillStyle = "#e9eef0"; g.beginPath(); g.moveTo(cx - 8, cy); g.quadraticCurveTo(cx, cy - 7, cx + 8, cy - 0.5); g.quadraticCurveTo(cx, cy + 5, cx - 8, cy); g.fill();
+        g.fillStyle = "rgba(170,195,205,0.7)"; g.beginPath(); g.arc(cx, cy - 0.5, 3.2, 0, Math.PI * 2); g.fill();
+        if (o.glint) { g.fillStyle = `rgba(255,255,255,${o.glint})`; g.beginPath(); g.arc(cx + 1.5, cy - 1.5, 1.6 + o.glint, 0, Math.PI * 2); g.fill(); }
+        g.strokeStyle = "#3a2a22"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 8.5, cy + 0.5); g.quadraticCurveTo(cx, cy - 8, cx + 9, cy - 1); g.stroke();
+        g.fillStyle = "#efece6"; g.beginPath(); g.moveTo(cx - sd * 2 - 9, cy - 9); g.quadraticCurveTo(cx, cy - 16, cx + 10, cy - 10); g.lineTo(cx + 9, cy - 7); g.quadraticCurveTo(cx, cy - 12, cx - 9, cy - 6); g.closePath(); g.fill();
+      }
+      g.strokeStyle = "rgba(110,60,40,0.7)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(2, 8); g.quadraticCurveTo(5, 17, 0, 18); g.stroke();
+    }
+    // борода и усы — пышные «облачные» края
+    const beard = () => { g.beginPath(); g.moveTo(-28, 14); g.quadraticCurveTo(-36, 40, -30, 70); for (let i = 0; i <= 8; i++) { const a = i / 8, x = lerp(-30, 30, a), y = 70 + Math.sin(a * Math.PI) * 70 + Math.sin(i * 1.7 + t * 1.2) * 3; g.quadraticCurveTo(x - 4, y + 12, x + 3.5, y); } g.quadraticCurveTo(36, 40, 28, 14); g.quadraticCurveTo(14, 30, 0, 24); g.quadraticCurveTo(-14, 30, -28, 14); g.closePath(); };
+    beard(); fillP(g, mono, grad(g, 0, 10, 0, 140, "#f4f1ec", "#cfc9c0"));
+    if (!mono) { g.strokeStyle = "rgba(160,150,140,0.45)"; g.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 10, 34); g.quadraticCurveTo(i * 12 + 3, 80, i * 7, 125); g.stroke(); } }
+    g.beginPath(); g.moveTo(-18, 22); g.quadraticCurveTo(-6, 16, 0, 22); g.quadraticCurveTo(6, 16, 18, 22); g.quadraticCurveTo(8, 30, 0, 27); g.quadraticCurveTo(-8, 30, -18, 22); g.closePath(); fillP(g, mono, "#e4dfd7");
+    // шапка-капюшон
+    g.beginPath(); g.moveTo(-36, -4); g.bezierCurveTo(-42, -64, 42, -64, 36, -4); g.quadraticCurveTo(30, -22, 0, -24); g.quadraticCurveTo(-30, -22, -36, -4); g.closePath(); fillP(g, mono, grad(g, 30, -50, -30, 0, "#8a868c", "#5e5a62"));
+    // посох и рука
+    const sy = -thump * 30;
+    g.beginPath(); g.rect(62, -170 + sy, 12, 440); fillP(g, mono, "#8c9096");
+    if (!mono) { g.fillStyle = "#b0602f"; for (let y = -150; y < 260; y += 34) g.fillRect(62, y + sy, 12, 5); g.beginPath(); g.arc(68, -176 + sy, 14, Math.PI, Math.PI * 2.6); g.strokeStyle = "#8c9096"; g.lineWidth = 7; g.stroke(); }
+    g.beginPath(); g.ellipse(68, 120 + sy, 19, 23, 0.1, 0, Math.PI * 2); fillP(g, mono, "#b07a56");
     g.restore();
   };
   if (rim) { g.save(); g.translate(rim.dx, rim.dy); draw(rim.color); g.restore(); }
