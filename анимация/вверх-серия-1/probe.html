@@ -1,0 +1,10 @@
+<!doctype html><html><body style="margin:0;background:#111"><canvas id="c"></canvas>
+<script src="core.js"></script>
+<script>
+const c=document.getElementById('c'); c.width=W; c.height=H; const g=c.getContext('2d');
+const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#3a2a22'); bg.addColorStop(1,'#1a1311'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+const rim={dx:-4,dy:-3,color:'#ffd79a'};
+drawFigureLit(g,'leva',{x:270,y:900,s:1,helmet:true,face:{blink:0,mouth:0,look:0.3},pose:{shF:-0.6,elF:-0.9,shB:0.4,elB:-0.6,hipF:-0.25,kneeF:0.3,hipB:0.15,kneeB:-0.05}},rim);
+drawFigureLit(g,'grom',{x:760,y:900,s:1,helmet:true,t:1,face:{mouth:0.6,smile:0.8,brow:0.6},fist:[0,1],pose:{shF:-2.7,elF:0.4,shB:0.3,elB:-0.4,hipF:-0.2,kneeF:0.25,hipB:0.2,kneeB:-0.1,lean:-0.1}},{dx:-4,dy:-3,color:'#ffd79a'});
+drawFigureLit(g,'leva',{x:300,y:1800,s:1.4,dir:1,helmet:true,face:{blink:0.2,look:-0.4,headTilt:0.15},pose:{shF:-1.9,elF:-0.5,shB:-1.7,elB:-0.6,hipF:-0.35,kneeF:0.5,hipB:0.25,kneeB:-0.1,lean:0.25},frontProp:(g,h)=>drawPick(g,h,0)},rim);
+</script></body></html>
