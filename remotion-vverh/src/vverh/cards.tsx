@@ -134,8 +134,8 @@ export { drawPick, capsule, clamp };
 import { refFigureLit, refBust, elderRef } from "./chars";
 export const RIM_WARM = { dx: 3, dy: -2, color: "rgba(255,226,180,0.95)" };
 export const RIM_COOL = { dx: -3, dy: -2, color: "rgba(190,240,232,0.9)" };
-export const refDraw = (who: "leva" | "grom", o: Record<string, unknown>, rim: { dx: number; dy: number; color: string } | null = RIM_WARM, feetY = 0.97, scale = 1.25): CardDraw =>
+export const refDraw = (who: "leva" | "grom" | "zina", o: Record<string, unknown>, rim: { dx: number; dy: number; color: string } | null = RIM_WARM, feetY = 0.97, scale = 1.25): CardDraw =>
   (g, cw, ch) => refFigureLit(g, who, { x: cw / 2, y: ch * feetY, s: scale, ...o }, rim as never);
-export const bustDraw = (who: "leva" | "grom", o: Record<string, unknown>, rim = RIM_WARM): CardDraw =>
+export const bustDraw = (who: "leva" | "grom" | "zina", o: Record<string, unknown>, rim = RIM_WARM): CardDraw =>
   (g, cw, ch) => refBust(g, who, { cx: cw / 2, cy: ch * 0.42, size: cw * 0.36, ...o }, rim as never);
 export const elderDraw2 = (o: Record<string, unknown>): CardDraw => (g, cw, ch) => elderRef(g, { cx: cw / 2, cy: ch * 0.3, size: cw * 0.42, ...o });

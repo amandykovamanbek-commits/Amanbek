@@ -10,7 +10,7 @@ import { clamp, track } from "../toon";
 import { EV2, LN } from "../timeline2";
 import { GRADE, keys3, Krot, mouth2, setCam, kick, blinkAt, Crate, RopeCoil } from "./common";
 
-const Chamber: React.FC = () => {
+export const Chamber: React.FC = () => {
   const geos = useMemo(() => {
     const wall = new THREE.CylinderGeometry(7, 8, 14, 80, 40, true); wall.translate(0, 5, -1); displace(wall, 0.8, 0.45, 91); rockColors(wall, "#5a4436", "#211915", "#7a5f4c", 0.6);
     const floor = new THREE.PlaneGeometry(20, 20, 60, 60); floor.rotateX(-Math.PI / 2); displace(floor, 0.18, 0.7, 4); rockColors(floor, "#43332a", "#1c1411", "#62493a");
@@ -23,13 +23,13 @@ const Chamber: React.FC = () => {
   </group>;
 };
 // порода, закрывающая голову машины (рассыпается при раскрытии)
-const Shell: React.FC<{ open: number }> = ({ open }) => {
+export const Shell: React.FC<{ open: number }> = ({ open }) => {
   const g = useMemo(() => { const s = new THREE.SphereGeometry(1.5, 36, 26); displace(s, 0.3, 1.2, 17); rockColors(s, "#5c4638", "#2a201b", "#7a5f4c", 0.8); return s; }, []);
   if (open >= 1) return null;
   return <mesh geometry={g} position={[-0.75, 2.3, -2.9]} scale={1 - open * 0.25}><meshStandardMaterial vertexColors flatShading roughness={1} transparent opacity={1 - open} depthWrite={open < 0.5} /></mesh>;
 };
 
-const KROT_P: [number, number, number] = [-1.7, 2.3, -4.0];
+export const KROT_P: [number, number, number] = [-1.7, 2.3, -4.0];
 
 export const HookScene: React.FC<{ t: number }> = ({ t }) => {
   const { camera } = useThree(); const cam = camera as THREE.PerspectiveCamera;

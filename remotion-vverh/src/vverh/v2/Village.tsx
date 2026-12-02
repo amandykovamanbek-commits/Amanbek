@@ -20,7 +20,7 @@ const silhouette = (who: "leva" | "grom", pose: Record<string, number>, t: numbe
   (g: CanvasRenderingContext2D, cw: number, ch: number) => { const o = { x: cw / 2, y: ch * 0.97, s: 1.25, t, pose, helmet: who === "leva", face: {} };
     g.save(); g.translate(-3, -2); refFigure(g, who, o, rimColor); g.restore(); refFigure(g, who, o, "#221a28"); };
 
-const House: React.FC<{ p: [number, number, number]; w: number; h: number; d: number; ry: number; color: string; lit: number; seed: number }> = ({ p, w, h, d, ry, color, lit, seed }) => {
+export const House: React.FC<{ p: [number, number, number]; w: number; h: number; d: number; ry: number; color: string; lit: number; seed: number }> = ({ p, w, h, d, ry, color, lit, seed }) => {
   const r = rng(seed); const wins = Array.from({ length: 1 + Math.floor(r() * 2) }, (_, i) => ({ x: (i - 0.5) * w * 0.4 + (r() - 0.5) * 0.2, y: h * (0.45 + r() * 0.2) }));
   return (
     <group position={p} rotation={[0, ry, 0]}>
@@ -35,7 +35,7 @@ const House: React.FC<{ p: [number, number, number]; w: number; h: number; d: nu
 };
 
 // провисающая верёвка с лампочками
-const LightString: React.FC<{ a: [number, number, number]; b: [number, number, number]; sag: number; n: number; t: number; wave: number; seed: number }> = ({ a, b, sag, n, t, wave, seed }) => {
+export const LightString: React.FC<{ a: [number, number, number]; b: [number, number, number]; sag: number; n: number; t: number; wave: number; seed: number }> = ({ a, b, sag, n, t, wave, seed }) => {
   const pts = useMemo(() => Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * sag, a[2] + (b[2] - a[2]) * u] as [number, number, number]; }), [a, b, sag, n]);
   const curve = useMemo(() => new THREE.CatmullRomCurve3([V(...a), ...pts.map((p) => V(...p)), V(...b)]), [a, b, pts]);
   const tube = useMemo(() => new THREE.TubeGeometry(curve, 40, 0.012, 4), [curve]);
@@ -50,7 +50,7 @@ const LightString: React.FC<{ a: [number, number, number]; b: [number, number, n
   );
 };
 
-const Village: React.FC<{ t: number; wave: number }> = ({ t, wave }) => {
+export const Village: React.FC<{ t: number; wave: number }> = ({ t, wave }) => {
   const geos = useMemo(() => {
     const wall = new THREE.CylinderGeometry(26, 30, 40, 110, 50, true); wall.translate(0, 14, 0); displace(wall, 3, 0.12, 21); rockColors(wall, "#4c3a36", "#201819", "#6e5648");
     const ceil = new THREE.PlaneGeometry(80, 80, 120, 120); ceil.rotateX(Math.PI / 2); ceil.translate(0, 28, 0); displace(ceil, 1.6, 0.25, 7); rockColors(ceil, "#4b3a3a", "#1d1516", "#6e5546", 0.4);
