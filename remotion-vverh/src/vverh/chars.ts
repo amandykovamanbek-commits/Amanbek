@@ -10,6 +10,7 @@ export const C = {
   gromTunic: "#a8987c", gromTunicSh: "#857558", gromShirt: "#6c6258", gromPants: "#4a4552", gromScarf: "#d9542e", gromScarfSh: "#a83a1c",
   zinaDress: "#8c5a5a", zinaDressSh: "#6b4040", zinaApron: "#d9cdb4", zinaScarf: "#c9a03a", zinaScarfSh: "#9a7622", zinaHair: "#5a4034",
   wrap: "#d8cbb2", wrapSh: "#b4a68c", wrapLine: "#8f826b", bag: "#7a5236", bagSh: "#5c3c26", strap: "#5e4230", belt: "#4a3428",
+  soykaHair: "#e6ecf4", soykaHairSh: "#aebbd0", soykaSkin: "#ecc8a6", soykaSkinSh: "#c99c7c", soykaCloak: "#6a9ad0", soykaCloakSh: "#3f6aa0", soykaShirt: "#e8ecf2", soykaPants: "#34405a",
   helmet: "#d9a23c", helmetSh: "#a87a22", goggle: "#d6a33a", lens: "#c9b9e0", eye: "#2a1a14", iris: "#6b3c22", brow: "#2a1c18",
 };
 const grad = (g, x0, y0, x1, y1, a, b) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
@@ -22,22 +23,25 @@ const fillP = (g, mono, f) => { g.fillStyle = mono || f; g.fill(); };
 
 // ---------------- ЛИЦО: центр (0,0) на линии глаз, голова от -58 до 44 ----------------
 export function refFace(g, who, f = {}, mono?) {
-  const Z = who === "zina";
-  const L = who === "leva" || Z, tr = clamp(f.turn ?? 0.3, -1, 1), ox = tr * 6, sx = 1 - Math.abs(tr) * 0.1;
+  const Z = who === "zina", S = who === "soyka";
+  const L = who === "leva" || Z || S, tr = clamp(f.turn ?? 0.3, -1, 1), ox = tr * 6, sx = 1 - Math.abs(tr) * 0.1;
   g.save(); g.rotate(f.headTilt || 0);
   // волосы сзади
-  g.beginPath(); g.moveTo(-34, 18); g.bezierCurveTo(-44, -16, -40, -58, 0, -62); g.bezierCurveTo(40, -58, 44, -16, 34, 18); g.closePath();
-  fillP(g, mono, Z ? C.zinaHair : L ? C.levaHair : C.gromHair);
+  g.beginPath();
+  if (S) { g.moveTo(-36, 46); g.bezierCurveTo(-50, -14, -44, -62, 0, -66); g.bezierCurveTo(44, -62, 50, -14, 36, 46); g.quadraticCurveTo(0, 56, -36, 46); }
+  else { g.moveTo(-34, 18); g.bezierCurveTo(-44, -16, -40, -58, 0, -62); g.bezierCurveTo(40, -58, 44, -16, 34, 18); }
+  g.closePath();
+  fillP(g, mono, S ? grad(g, 0, -60, 0, 50, C.soykaHair, C.soykaHairSh) : Z ? C.zinaHair : L ? C.levaHair : C.gromHair);
   // уши
-  g.beginPath(); g.ellipse(-31 + ox * 0.5, 8, 5, 8, 0.1, 0, Math.PI * 2); fillP(g, mono, C.skinSh);
-  g.beginPath(); g.ellipse(31 + ox * 0.5, 8, 5, 8, -0.1, 0, Math.PI * 2); fillP(g, mono, C.skinSh);
+  g.beginPath(); g.ellipse(-31 + ox * 0.5, 8, 5, 8, 0.1, 0, Math.PI * 2); fillP(g, mono, S ? C.soykaSkinSh : C.skinSh);
+  g.beginPath(); g.ellipse(31 + ox * 0.5, 8, 5, 8, -0.1, 0, Math.PI * 2); fillP(g, mono, S ? C.soykaSkinSh : C.skinSh);
   // лицо: мягкий вытянутый овал
   g.beginPath(); g.moveTo(-31 * sx + ox * 0.3, -18);
   g.bezierCurveTo(-32 * sx, 10, -27 * sx, 30, -12 + ox * 0.7, 40);
   g.quadraticCurveTo(0 + ox, 46, 12 + ox * 0.7, 40);
   g.bezierCurveTo(27 * sx, 30, 32 * sx, 10, 31 * sx + ox * 0.3, -18);
   g.bezierCurveTo(28, -54, -28, -54, -31 * sx + ox * 0.3, -18); g.closePath();
-  fillP(g, mono, grad(g, 30, 0, -30, 0, C.skinLi, C.skinSh));
+  fillP(g, mono, S ? grad(g, 30, 0, -30, 0, C.soykaSkin, C.soykaSkinSh) : grad(g, 30, 0, -30, 0, C.skinLi, C.skinSh));
   if (!mono) {
     // мягкая тень под чёлкой
     g.save(); g.clip(); g.fillStyle = "rgba(110,60,40,0.25)"; g.beginPath(); g.ellipse(0, -26, 40, 14, 0, 0, Math.PI * 2); g.fill(); g.restore();
@@ -48,7 +52,7 @@ export function refFace(g, who, f = {}, mono?) {
       if (h > 0.8) {
         g.save(); g.beginPath(); g.moveTo(cx - w, cy); g.quadraticCurveTo(cx, cy - h * 1.6, cx + w, cy - 0.5); g.quadraticCurveTo(cx, cy + h * 1.1, cx - w, cy); g.closePath();
         g.fillStyle = "#f3ece4"; g.fill(); g.clip();
-        g.fillStyle = C.iris; g.beginPath(); g.arc(cx + lk, cy + lkY, 4.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = S ? "#4f86c0" : C.iris; g.beginPath(); g.arc(cx + lk, cy + lkY, 4.6, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#1a0f0b"; g.beginPath(); g.arc(cx + lk, cy + lkY, 2.3, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#fff"; g.beginPath(); g.arc(cx + lk - 1.4, cy + lkY - 1.6, 1.2, 0, Math.PI * 2); g.fill();
         if (f.eyeLight) { g.fillStyle = `rgba(255,214,150,${f.eyeLight})`; g.beginPath(); g.arc(cx + lk + 1, cy + lkY + 1, 1.6, 0, Math.PI * 2); g.fill(); }
@@ -72,6 +76,14 @@ export function refFace(g, who, f = {}, mono?) {
     if (!L) { g.strokeStyle = "rgba(235,200,175,0.95)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-23 + ox, 14); g.lineTo(-16 + ox, 21); g.stroke(); }
   }
   // чёлка — колючие пряди, пара торчащих
+  if (S) { // гладкая чёлка набок, серебряная заколка-перо
+    g.beginPath(); g.moveTo(-36, 6); g.bezierCurveTo(-42, -40, -18, -64, 2, -64); g.bezierCurveTo(30, -64, 44, -40, 38, 4);
+    g.quadraticCurveTo(32, -20, 16, -28); g.quadraticCurveTo(0, -18, -18, -10); g.quadraticCurveTo(-30, -4, -36, 6); g.closePath();
+    fillP(g, mono, grad(g, 30, -62, -30, 0, "#ffffff", C.soykaHairSh));
+    if (!mono) { g.strokeStyle = "rgba(150,165,190,0.6)"; g.lineWidth = 1.6; for (const x of [-16, -2, 12, 24]) { g.beginPath(); g.moveTo(x + 6, -58); g.quadraticCurveTo(x, -36, x - 8, -14); g.stroke(); }
+      g.fillStyle = "#cfd8e4"; g.beginPath(); g.ellipse(28, -34, 4, 10, 0.5, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#8a9ab0"; g.lineWidth = 1; g.beginPath(); g.moveTo(24, -42); g.lineTo(32, -26); g.stroke(); }
+    g.restore(); return;
+  }
   if (Z) {
     g.beginPath(); g.moveTo(-40, 14); g.bezierCurveTo(-46, -40, -24, -64, 0, -64); g.bezierCurveTo(24, -64, 46, -40, 40, 14); g.quadraticCurveTo(34, -14, 22, -22); g.quadraticCurveTo(0, -30, -22, -22); g.quadraticCurveTo(-34, -14, -40, 14); g.closePath();
     fillP(g, mono, grad(g, 30, -60, -30, 10, C.zinaScarf, C.zinaScarfSh));
@@ -110,11 +122,12 @@ export function refFace(g, who, f = {}, mono?) {
 export const CR = {
   zina: { torso: 160, neck: 12, shW: 48, hipW: 42, ua: 96, fa: 88, th: 130, sh: 125, armR: [18, 15, 12], legR: [22, 17, 14], head: 1.2, hem: 40 },
   leva: { torso: 150, neck: 12, shW: 40, hipW: 30, ua: 88, fa: 82, th: 128, sh: 122, armR: [15, 12, 10], legR: [19, 15, 13], head: 1.28, hem: 52 },
+  soyka: { torso: 146, neck: 12, shW: 38, hipW: 30, ua: 86, fa: 80, th: 124, sh: 118, armR: [13, 11, 9], legR: [17, 14, 12], head: 1.26, hem: 60 },
   grom: { torso: 182, neck: 16, shW: 52, hipW: 34, ua: 108, fa: 98, th: 160, sh: 152, armR: [18, 15, 12], legR: [22, 17, 14], head: 1.18, hem: 62 },
 };
 export function refFigure(g, who, o, mono?) {
-  const R = CR[who], p = o.pose || {}, Z = who === "zina", L = who === "leva" || Z;
-  const tunic = Z ? C.zinaDress : L ? C.levaTunic : C.gromTunic, tunicSh = Z ? C.zinaDressSh : L ? C.levaTunicSh : C.gromTunicSh, shirt = Z ? C.zinaDressSh : L ? C.levaShirt : C.gromShirt, pants = Z ? C.zinaDressSh : L ? C.levaPants : C.gromPants;
+  const R = CR[who], p = o.pose || {}, S = who === "soyka", Z = who === "zina", L = who === "leva" || Z || S;
+  const tunic = S ? C.soykaCloak : Z ? C.zinaDress : L ? C.levaTunic : C.gromTunic, tunicSh = S ? C.soykaCloakSh : Z ? C.zinaDressSh : L ? C.levaTunicSh : C.gromTunicSh, shirt = S ? C.soykaCloakSh : Z ? C.zinaDressSh : L ? C.levaShirt : C.gromShirt, pants = S ? C.soykaPants : Z ? C.zinaDressSh : L ? C.levaPants : C.gromPants;
   g.save(); g.translate(o.x, o.y); g.scale(o.s * (o.dir || 1), o.s);
   const bob = p.bob || 0, hipY = -(R.th + R.sh) + bob, lean = p.lean || 0;
   const shX = Math.sin(lean) * R.torso, shY = hipY - Math.cos(lean) * R.torso;
@@ -151,7 +164,7 @@ export function refFigure(g, who, o, mono?) {
   const bh = arm(arms[0], true); if (o.backProp && !mono) o.backProp(g, bh);
   leg(legs[1], false);
   // туника с рваным низом
-  const tw = R.shW, hw = R.hipW, hemY = hipY + (Z ? R.th * 0.95 : R.hem);
+  const tw = R.shW, hw = R.hipW, hemY = hipY + (Z ? R.th * 0.95 : S ? R.th * 0.7 : R.hem);
   g.beginPath(); g.moveTo(shX - tw * 0.95, shY + 10); g.quadraticCurveTo(shX, shY - 8, shX + tw * 0.95, shY + 10);
   g.bezierCurveTo(shX + tw * 1.05, shY + 60, hw * 1.25, hipY - 20, hw * 1.45, hemY);
   const teeth = 7; for (let i = 0; i <= teeth; i++) { const x = lerp(hw * 1.45, -hw * 1.45, i / teeth); g.lineTo(x + (hw * 2.9 / teeth) * 0.5, hemY + (i % 2 ? -10 : 6)); }
@@ -159,10 +172,14 @@ export function refFigure(g, who, o, mono?) {
   fillP(g, mono, grad(g, shX + tw, 0, shX - tw, 0, tunic, tunicSh));
   if (!mono) {
     // ворот рубашки, ремень, ремень сумки, сумка
-    g.fillStyle = shirt; g.beginPath(); g.moveTo(shX - 14, shY - 2); g.lineTo(shX, shY + 26); g.lineTo(shX + 14, shY - 2); g.closePath(); g.fill();
+    g.fillStyle = S ? C.soykaShirt : shirt; g.beginPath(); g.moveTo(shX - 14, shY - 2); g.lineTo(shX, shY + 26); g.lineTo(shX + 14, shY - 2); g.closePath(); g.fill();
+    if (S) { g.strokeStyle = "#c8d0dc"; g.lineWidth = 2; g.beginPath(); g.moveTo(shX - 12, shY); g.quadraticCurveTo(shX, shY + 22, shX + 12, shY); g.stroke();
+      g.fillStyle = "#e4eaf2"; g.beginPath(); g.ellipse(shX, shY + 30, 5, 12, 0.2, 0, Math.PI * 2); g.fill();
+      if (o.beacon > 0) { g.fillStyle = `rgba(255,50,40,${o.beacon})`; g.beginPath(); g.arc(shX, shY + 26, 3.5, 0, Math.PI * 2); g.fill(); } }
     g.fillStyle = C.belt; g.fillRect(-hw * 1.2, hipY - 6, hw * 2.4, 12); g.fillStyle = "#b89350"; g.fillRect(-6, hipY - 5, 12, 10);
-    if (!Z) { g.strokeStyle = C.strap; g.lineWidth = 7; g.beginPath(); g.moveTo(shX + tw * 0.6, shY + 6); g.lineTo(-hw * 1.1, hipY + 14); g.stroke(); }
-    if (Z) { g.fillStyle = C.zinaApron; g.beginPath(); g.moveTo(-hw * 0.8, hipY - 30); g.lineTo(hw * 0.8, hipY - 30); g.lineTo(hw * 1.0, hemY - 20); g.lineTo(-hw * 1.0, hemY - 20); g.closePath(); g.fill(); }
+    if (!Z && !S) { g.strokeStyle = C.strap; g.lineWidth = 7; g.beginPath(); g.moveTo(shX + tw * 0.6, shY + 6); g.lineTo(-hw * 1.1, hipY + 14); g.stroke(); }
+    if (S) { g.fillStyle = C.soykaShirt; g.fillRect(-hw * 1.2, hipY - 6, hw * 2.4, 5); }
+    else if (Z) { g.fillStyle = C.zinaApron; g.beginPath(); g.moveTo(-hw * 0.8, hipY - 30); g.lineTo(hw * 0.8, hipY - 30); g.lineTo(hw * 1.0, hemY - 20); g.lineTo(-hw * 1.0, hemY - 20); g.closePath(); g.fill(); }
     else { g.fillStyle = C.bag; g.beginPath(); g.roundRect ? g.roundRect(-hw * 1.9, hipY + 4, 44, 34, 6) : g.rect(-hw * 1.9, hipY + 4, 44, 34); g.fill();
     g.fillStyle = C.bagSh; g.fillRect(-hw * 1.9, hipY + 4, 44, 11); }
     g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(shX - 6, shY + 40); g.quadraticCurveTo(-4, (shY + hipY) / 2, 4, hipY - 10); g.stroke(); // складка
@@ -170,7 +187,7 @@ export function refFigure(g, who, o, mono?) {
   // шея + шарф
   const nx = shX + Math.sin(lean) * R.neck, ny = shY - R.neck;
   cap(g, shX, shY + 6, nx, ny, 11, 10); fillP(g, mono, C.skinSh);
-  if (!o.noScarf && !Z) {
+  if (!o.noScarf && !Z && !S) {
     const t = o.t || 0, wind = o.wind || 0, sway = Math.sin(t * 2) * 0.1 - wind, sc = L ? C.levaScarf : C.gromScarf, scS = L ? C.levaScarfSh : C.gromScarfSh;
     const ex = nx - 26 - Math.sin(sway) * 80 - wind * 90, ey = ny + (L ? 90 : 120) - Math.abs(wind) * 50;
     g.beginPath(); g.moveTo(nx - 14, ny + 12); g.bezierCurveTo(nx - 26, ny + 40, ex + 20, ey - 50, ex, ey); g.lineTo(ex + 18, ey + 4); g.bezierCurveTo(ex + 36, ey - 46, nx - 2, ny + 40, nx + 6, ny + 14); g.closePath(); fillP(g, mono, scS);
@@ -193,16 +210,19 @@ export function refFigureLit(g, who, o, rim = { dx: 3, dy: -1, color: "rgba(255,
 
 // Бюст крупно: голова + плечи + шарф. cx,cy — линия глаз, size — масштаб (100 = голова ~100 px)
 export function refBust(g, who, o, rim = { dx: 4, dy: -2, color: "rgba(255,236,200,0.9)" }) {
-  const Z = who === "zina";
-  const L = who === "leva" || Z, s = o.size / 100, tw = L ? 66 : 78;
+  const Z = who === "zina", S = who === "soyka";
+  const L = who === "leva" || Z || S, s = o.size / 100, tw = L ? 66 : 78;
   const draw = (mono?) => {
     g.save(); g.translate(o.cx, o.cy); g.scale(s, s);
     g.beginPath(); g.moveTo(-tw - 26, 240); g.bezierCurveTo(-tw - 22, 120, -tw + 6, 76, -20, 62); g.lineTo(20, 62); g.bezierCurveTo(tw - 6, 76, tw + 22, 120, tw + 26, 240); g.closePath();
-    fillP(g, mono, grad(g, tw, 0, -tw, 0, Z ? C.zinaDress : L ? C.levaTunic : C.gromTunic, Z ? C.zinaDressSh : L ? C.levaTunicSh : C.gromTunicSh));
-    if (!mono && !Z) { g.strokeStyle = C.strap; g.lineWidth = 9; g.beginPath(); g.moveTo(tw * 0.5, 80); g.lineTo(-tw * 0.3, 240); g.stroke(); }
-    g.beginPath(); g.moveTo(-11, 34); g.lineTo(11, 34); g.lineTo(13, 64); g.lineTo(-13, 64); g.closePath(); fillP(g, mono, C.skinSh);
-    g.beginPath(); g.moveTo(-34, 58); g.quadraticCurveTo(0, 50, 34, 58); g.quadraticCurveTo(38, 72, 30, 78); g.quadraticCurveTo(0, 86, -30, 78); g.quadraticCurveTo(-38, 72, -34, 58); g.closePath(); fillP(g, mono, Z ? C.zinaApron : L ? C.levaScarf : C.gromScarf);
-    if (!mono) { g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-30, 68); g.quadraticCurveTo(0, 74, 30, 68); g.stroke(); }
+    fillP(g, mono, grad(g, tw, 0, -tw, 0, S ? C.soykaCloak : Z ? C.zinaDress : L ? C.levaTunic : C.gromTunic, S ? C.soykaCloakSh : Z ? C.zinaDressSh : L ? C.levaTunicSh : C.gromTunicSh));
+    if (!mono && S) { g.fillStyle = C.soykaShirt; g.beginPath(); g.moveTo(-20, 62); g.lineTo(0, 110); g.lineTo(20, 62); g.closePath(); g.fill();
+      g.fillStyle = "#e4eaf2"; g.beginPath(); g.ellipse(0, 112, 6, 14, 0.2, 0, Math.PI * 2); g.fill();
+      if (o.beacon > 0) { g.fillStyle = `rgba(255,50,40,${o.beacon})`; g.beginPath(); g.arc(0, 106, 4.5, 0, Math.PI * 2); g.fill(); g.fillStyle = `rgba(255,80,60,${o.beacon * 0.3})`; g.beginPath(); g.arc(0, 106, 12, 0, Math.PI * 2); g.fill(); } }
+    if (!mono && !Z && !S) { g.strokeStyle = C.strap; g.lineWidth = 9; g.beginPath(); g.moveTo(tw * 0.5, 80); g.lineTo(-tw * 0.3, 240); g.stroke(); }
+    g.beginPath(); g.moveTo(-11, 34); g.lineTo(11, 34); g.lineTo(13, 64); g.lineTo(-13, 64); g.closePath(); fillP(g, mono, S ? C.soykaSkinSh : C.skinSh);
+    if (!S) { g.beginPath(); g.moveTo(-34, 58); g.quadraticCurveTo(0, 50, 34, 58); g.quadraticCurveTo(38, 72, 30, 78); g.quadraticCurveTo(0, 86, -30, 78); g.quadraticCurveTo(-38, 72, -34, 58); g.closePath(); fillP(g, mono, Z ? C.zinaApron : L ? C.levaScarf : C.gromScarf);
+    if (!mono) { g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-30, 68); g.quadraticCurveTo(0, 74, 30, 68); g.stroke(); } }
     refFace(g, who, Object.assign({ helmet: o.helmet, turn: 0.2 }, o.face || {}), mono);
     g.restore();
   };

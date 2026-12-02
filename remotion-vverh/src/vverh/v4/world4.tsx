@@ -76,7 +76,7 @@ export const Cockpit: React.FC<{ t: number; tone: string; light: string; power: 
       <mesh position={[0, 1.6, -1.17]}><circleGeometry args={[0.9, 32]} /><meshBasicMaterial color={light} transparent opacity={0.1 + power * 0.18} toneMapped={false} /></mesh>
       {crack > 0 ? <mesh position={[0.2, 1.7, -1.14]} rotation={[0, 0, 0.7]}><planeGeometry args={[0.015, 1.5 * crack]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.45} /></mesh> : null}
       {[-1.6, -1.1, 1.1, 1.6].map((x, i) => <mesh key={i} position={[x, 0.9 + (i % 2) * 0.35, -1.1]}><circleGeometry args={[0.13, 16]} /><meshBasicMaterial color={i % 2 ? light : "#ffcf7a"} toneMapped={false} transparent opacity={0.3 + power * 0.7 * (0.7 + 0.3 * Math.sin(t * 9 + i))} /></mesh>)}
-      <pointLight position={[0, 1.6, 0.4]} color={light} intensity={2 + power * 5} distance={5} decay={2} />
+      <pointLight position={[0, 1.6, 0.4]} color={light} intensity={1.5 + power * 3} distance={5} decay={2} />
       {sparks > 0 ? sp.map(([x, ph, sz], i) => { const k = (t * 1.7 + ph) % 1; return <mesh key={i} position={[x * 1.8, 2.6 - k * 2.4, -0.6 + sz * 0.4]}><sphereGeometry args={[0.015 + sz * 0.01, 4, 3]} /><meshBasicMaterial color="#ffc070" toneMapped={false} transparent opacity={sparks * (1 - k)} /></mesh>; }) : null}
     </group>
   );

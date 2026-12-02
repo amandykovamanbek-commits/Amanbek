@@ -22,7 +22,7 @@ type Cam = { pos: [number, number, number]; look: [number, number, number]; fov:
 const shot = (cam: THREE.PerspectiveCamera, t: number, t0: number, t1: number, a: Cam, b: Cam, shake = 0) => applyShot(cam, t, t0, t1, a, b, shake);
 
 // освещение и туман под палитру неба
-const Light: React.FC<{ pal: SkyPal; k?: number; fog?: string; near?: number; far?: number }> = ({ pal, k = 1, fog, near = 30, far = 260 }) => {
+export const Light: React.FC<{ pal: SkyPal; k?: number; fog?: string; near?: number; far?: number }> = ({ pal, k = 1, fog, near = 30, far = 260 }) => {
   const night = pal === PAL_NIGHT;
   const sd = new THREE.Vector3(...pal.sunDir).normalize().multiplyScalar(60);
   return <>
@@ -33,10 +33,10 @@ const Light: React.FC<{ pal: SkyPal; k?: number; fog?: string; near?: number; fa
     <directionalLight position={[-sd.x * 0.5, 12, 40]} color={night ? "#8090c0" : "#ffe6cc"} intensity={(night ? 0.45 : 1.6) * k} />
   </>;
 };
-const grade = (o: Partial<typeof GRADE> & { focus: number; coc: number; t: number; fade?: number }) =>
+export const grade = (o: Partial<typeof GRADE> & { focus: number; coc: number; t: number; fade?: number }) =>
   <Post p={{ ...GRADE, ...o, seed: seed(o.t), fade: o.fade ?? 0 } as never} />;
 // слой травы вплотную у камеры для крупных планов у земли
-const NearGrass: React.FC<{ c: [number, number, number]; t: number; n?: number; r?: number; tint?: string }> = ({ c, t, n = 70, r = 0.9, tint = "#7aa046" }) => {
+export const NearGrass: React.FC<{ c: [number, number, number]; t: number; n?: number; r?: number; tint?: string }> = ({ c, t, n = 70, r = 0.9, tint = "#7aa046" }) => {
   const g = useMemo(() => Array.from({ length: n }, (_, i) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / n) * r; const x = c[0] + Math.cos(a) * d, z = c[2] + Math.sin(a) * d; return [x, z, (0.05 + ((i * 37) % 11) / 70) * (z > c[2] + 0.1 && Math.abs(x - c[0]) < 0.45 ? 0 : 1), i]; }).filter((v) => v[2] > 0), [c, n, r]);
   return <>{g.map(([x, z, h, i]) => <mesh key={i} position={[x, h / 2, z]} rotation={[0, i, Math.sin(t * 2 + i) * 0.15]}><coneGeometry args={[0.012, h, 3]} /><meshStandardMaterial color={i % 3 ? tint : "#a8bc5a"} roughness={1} /></mesh>)}</>;
 };
@@ -58,7 +58,7 @@ export const Hook4: React.FC<{ t: number }> = ({ t }) => {
 };
 
 // ============ ВРАН: ковчег, рубка, Палач ============
-const Bridge: React.FC<{ t: number }> = ({ t }) => <>
+export const Bridge: React.FC<{ t: number }> = ({ t }) => <>
   <color attach="background" args={["#07080c"]} />
   <mesh position={[0, 2.5, -3]}><planeGeometry args={[14, 7]} /><meshBasicMaterial color="#1a2440" /></mesh>
   <Haze pos={[0, 1.2, -2.9]} size={[14, 3]} color="#4a6aa0" opacity={0.5} />
@@ -362,7 +362,7 @@ export const Combine4: React.FC<{ t: number }> = ({ t }) => {
 };
 
 // ============ ПОСЛЕ БОЯ: закат, прощание ============
-const KNEEL: MechPose = { y: -1.25, lean: 0.4, hx: 0.6, lA: { h: 1.5, k: 2.35 }, lB: { h: 0.35, k: 1.7 }, aA: { x: 0.15, z: 0.1, e: 0.2 }, aB: { x: 0.35, z: 0.2, e: 0.3 } };
+export const KNEEL: MechPose = { y: -1.25, lean: 0.4, hx: 0.6, lA: { h: 1.5, k: 2.35 }, lB: { h: 0.35, k: 1.7 }, aA: { x: 0.15, z: 0.1, e: 0.2 }, aB: { x: 0.35, z: 0.2, e: 0.3 } };
 const DuskSet: React.FC<{ t: number }> = ({ t }) => <>
   <Sky4 pal={PAL_DUSK} /><Light pal={PAL_DUSK} fog="#c88870" near={30} far={300} />
   <Field t={t} tint="#e0a888" krot={false} />

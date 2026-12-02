@@ -28,7 +28,7 @@ export const Drill: React.FC<{ r: number; h: number; spin: number; color?: strin
 export type Limb = { x?: number; z?: number; e?: number }; // x — вперёд, z — в сторону, e — сгиб локтя
 export type Leg = { h?: number; k?: number };
 export type MechPose = { y?: number; lean?: number; twist?: number; hx?: number; hy?: number; aA?: Limb; aB?: Limb; lA?: Leg; lB?: Leg };
-type Variant = "reaper" | "kuvalda" | "palach";
+type Variant = "reaper" | "kuvalda" | "palach" | "raven";
 
 const grinTex = (() => { let t: THREE.CanvasTexture | null = null; return () => {
   if (t) return t; const c = document.createElement("canvas"); c.width = 512; c.height = 512; const g = c.getContext("2d")!;
@@ -53,9 +53,10 @@ const Sickle: React.FC<{ s?: number; color: string }> = ({ s = 1, color }) => (
 export const Mech: React.FC<{
   v: Variant; p: [number, number, number]; ry?: number; s?: number; pose?: MechPose; eye?: number; headless?: boolean;
   drillA?: { spin: number; glow?: number; len?: number }; grin?: number; jaw?: number; wound?: number; scythe?: boolean; children?: React.ReactNode;
-}> = ({ v, p, ry = 0, s = 1, pose = {}, eye = 1, headless = false, drillA, grin = v === "kuvalda" ? 1 : 0, jaw = 0, wound = 0, scythe = v === "palach" }) => {
-  const P = v === "palach";
-  const body = P ? "#d8d4cc" : "#26232c", body2 = P ? "#a9a39a" : "#15131a", trim = P ? "#8a2a2a" : v === "kuvalda" ? "#b8561c" : "#5a1c22";
+  flap?: number; lamp?: number; rx?: number; rz?: number;
+}> = ({ v, p, ry = 0, s = 1, pose = {}, eye = 1, headless = false, drillA, grin = v === "kuvalda" ? 1 : 0, jaw = 0, wound = 0, scythe = v === "palach", flap = 0, lamp = 0, rx = 0, rz = 0 }) => {
+  const P = v === "palach", W = v === "raven";
+  const body = P ? "#d8d4cc" : W ? "#1c1e2a" : "#26232c", body2 = P ? "#a9a39a" : W ? "#0e0f16" : "#15131a", trim = P ? "#8a2a2a" : v === "kuvalda" ? "#b8561c" : W ? "#3a6aa8" : "#5a1c22";
   const eyeC = v === "kuvalda" ? "#ff9a3c" : "#ff2a2a";
   const lA = pose.lA ?? {}, lB = pose.lB ?? {}, aA = pose.aA ?? {}, aB = pose.aB ?? {};
   const leg = (side: number, L: Leg) => (
@@ -87,7 +88,7 @@ export const Mech: React.FC<{
     </group>
   );
   return (
-    <group position={p} rotation={[0, ry, 0]} scale={s}>
+    <group position={p} rotation={[rx, ry, rz]} scale={s}>
       <group position={[0, pose.y ?? 0, 0]}>
         {leg(1, lA)}{leg(-1, lB)}
         <group position={[0, 2.6, 0]} rotation={[pose.lean ?? 0, pose.twist ?? 0, 0]}>
@@ -103,14 +104,20 @@ export const Mech: React.FC<{
               <mesh><boxGeometry args={[1.1, 0.5 * jaw, 0.1]} /><meshBasicMaterial color="#ffb25a" toneMapped={false} /></mesh>
               <pointLight color="#ff9a3c" intensity={jaw * 25} distance={8} decay={2} />
             </group> : null}
-            {grin > 0 ? <mesh position={[0, 4.05, 0.93]} rotation={[-0.2, 0, 0]}><planeGeometry args={[1.35, 1.35]} /><meshBasicMaterial map={grinTex()} transparent opacity={grin} toneMapped={false} depthWrite={false} /></mesh> : null}
+            {grin > 0 ? <mesh position={[0, 4.05, 0.93]} rotation={[-0.2, 0, 0]}><planeGeometry args={[1.35, 1.35]} /><meshStandardMaterial map={grinTex()} transparent opacity={grin} depthWrite={false} emissive="#ff8a2a" emissiveMap={grinTex()} emissiveIntensity={0.35} /></mesh> : null}
             {wound > 0 ? <mesh position={[0.2, 3.9, 0.9]} rotation={[0, 0, 0.6]}><boxGeometry args={[0.18, 1.0 * wound, 0.2]} /><meshBasicMaterial color="#ff7a3a" toneMapped={false} /></mesh> : null}
+            {/* крылья Ворона */}
+            {W ? [-1, 1].map((sd) => <group key={sd} position={[sd * 0.45, 4.5, -0.45]} rotation={[0.2, sd * 0.3, sd * (0.35 + flap)]}>
+              {[0, 1, 2, 3, 4].map((k) => <mesh key={k} position={[sd * (0.6 + k * 0.55), 0.2 - k * 0.32, 0]} rotation={[0, 0, sd * (1.25 + k * 0.12)]}><boxGeometry args={[0.16, 3.4 - k * 0.35, 0.05]} /><meshStandardMaterial color="#20222e" roughness={0.4} metalness={0.6} emissive="#3a6aa8" emissiveIntensity={0.25} flatShading /></mesh>)}
+            </group>) : null}
             {/* веер лезвий Палача */}
             {P ? [-2, -1, 0, 1, 2].map((k) => <mesh key={k} position={[k * 0.35, 5.2, -0.5]} rotation={[-0.4, 0, -k * 0.32]}><boxGeometry args={[0.12, 2.6 - Math.abs(k) * 0.3, 0.04]} />{MAT("#e8ecf0", 0.3, 0.6)}</mesh>) : null}
             {/* голова: клин с красной щелью */}
             {!headless ? <group position={[0, 4.95, 0.1]} rotation={[pose.hx ?? 0, pose.hy ?? 0, 0]}>
               <mesh rotation={[Math.PI / 2, Math.PI / 4, 0]} scale={[1, 1, 0.8]}><coneGeometry args={[0.5, 1.1, 4]} />{MAT(body, 0.55, 0.35)}</mesh>
-              <mesh position={[0, 0.02, 0.3]}><boxGeometry args={[0.46, 0.07, 0.3]} /><meshBasicMaterial color={eyeC} toneMapped={false} transparent opacity={0.25 + eye * 0.75} /></mesh>
+              {W ? <><mesh position={[0, 0, 0.55]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.22, 0.28, 0.3, 16]} />{MAT("#2a2c38", 0.4, 0.6)}</mesh>
+                <mesh position={[0, 0, 0.71]}><circleGeometry args={[0.2, 16]} /><meshBasicMaterial color="#e8f6ff" toneMapped={false} transparent opacity={0.3 + lamp * 0.7} /></mesh></> :
+              <mesh position={[0, 0.02, 0.3]}><boxGeometry args={[0.46, 0.07, 0.3]} /><meshBasicMaterial color={eyeC} toneMapped={false} transparent opacity={0.25 + eye * 0.75} /></mesh>}
               {eye > 0.05 ? <pointLight position={[0, 0, 0.8]} color={eyeC} intensity={eye * 6} distance={4} decay={2} /> : null}
               {P ? <mesh position={[0, -0.1, 0.75]} rotation={[Math.PI / 2 + 0.25, 0, 0]}><coneGeometry args={[0.16, 0.9, 4]} />{MAT("#ece8e0")}</mesh> : null}
             </group> : null}
@@ -123,7 +130,7 @@ export const Mech: React.FC<{
 };
 
 // ---------- Шило: робот-голова на коротких лапах ----------
-export const Shilo: React.FC<{ p: [number, number, number]; ry?: number; s?: number; eyes?: number; spin?: number; bob?: number; legs?: number; tilt?: number; claw?: number; drillGlow?: number }> = ({ p, ry = 0, s = 1, eyes = 1, spin = 0, bob = 0, legs = 1, tilt = 0, claw = 0, drillGlow = 0 }) => (
+export const Shilo: React.FC<{ p: [number, number, number]; ry?: number; s?: number; eyes?: number; spin?: number; bob?: number; legs?: number; tilt?: number; claw?: number; drillGlow?: number; hatch?: number }> = ({ p, ry = 0, s = 1, eyes = 1, spin = 0, bob = 0, legs = 1, tilt = 0, claw = 0, drillGlow = 0, hatch = 0 }) => (
   <group position={p} rotation={[0, ry, 0]} scale={s}>
     <group position={[0, bob, 0]} rotation={[tilt, 0, 0]}>
       {legs > 0 ? [-1, 1].map((sd) => <group key={sd} position={[sd * 0.5, 0.75, 0]}>
@@ -151,6 +158,11 @@ export const Shilo: React.FC<{ p: [number, number, number]; ry?: number; s?: num
           <mesh position={[0.06, -0.55, 0]} rotation={[0, 0, 0.4]}><coneGeometry args={[0.07, 0.3, 4]} />{MAT("#8a8580", 0.4, 0.5)}</mesh>
           <mesh position={[-0.06, -0.55, 0]} rotation={[0, 0, -0.4]}><coneGeometry args={[0.07, 0.3, 4]} />{MAT("#8a8580", 0.4, 0.5)}</mesh>
         </group>)}
+        {/* люк сзади: откидывается */}
+        <group position={[0, 0.55, -0.62]} rotation={[-hatch * 1.4, 0, 0]}>
+          <mesh position={[0, 0, -0.08]} rotation={[0.85, 0, 0]}><cylinderGeometry args={[0.42, 0.42, 0.08, 18]} />{MAT("#8a5a30", 0.5, 0.4)}</mesh>
+        </group>
+        {hatch > 0.05 ? <mesh position={[0, 0.58, -0.6]} rotation={[0.85, 0, 0]}><circleGeometry args={[0.36, 18]} /><meshBasicMaterial color="#0a0c0c" /></mesh> : null}
         {/* бур на макушке */}
         <group position={[0, 0.78, 0]}><Drill r={0.42} h={1.0} spin={spin} color="#c9c2b6" stripe="#6a5a4a" glow={drillGlow} /></group>
       </group>
@@ -172,13 +184,13 @@ export const Ark: React.FC<{ p: [number, number, number]; s?: number; t: number;
 );
 
 // ---------- Капсула-семя: падает и раскрывается лепестками ----------
-export const Pod: React.FC<{ p: [number, number, number]; open: number; glow?: number }> = ({ p, open, glow = 0 }) => {
+export const Pod: React.FC<{ p: [number, number, number]; open: number; glow?: number; white?: boolean }> = ({ p, open, glow = 0, white = false }) => {
   const petal = useMemo(() => { const g = new THREE.SphereGeometry(1.3, 10, 12, Math.PI / 4, Math.PI / 2, 0, Math.PI); g.scale(1, 1.7, 1); g.translate(0, 2.2, 0); return g; }, []);
   return (
     <group position={p}>
       {[0, 1, 2, 3].map((k) => <group key={k} rotation={[0, (k * Math.PI) / 2, 0]}>
         <group rotation={[open * 1.25, 0, 0]}>
-          <mesh geometry={petal}><meshStandardMaterial color="#1e1c24" roughness={0.6} metalness={0.4} flatShading side={THREE.DoubleSide} emissive="#ff3a2a" emissiveIntensity={glow * 0.6} /></mesh>
+          <mesh geometry={petal}><meshStandardMaterial color={white ? "#e8ecf2" : "#1e1c24"} roughness={0.5} metalness={0.3} flatShading side={THREE.DoubleSide} emissive={white ? "#9fd8ff" : "#ff3a2a"} emissiveIntensity={glow * 0.6} /></mesh>
         </group>
       </group>)}
     </group>

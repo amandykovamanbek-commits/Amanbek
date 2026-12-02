@@ -153,7 +153,7 @@ export const FallBurst: React.FC<{ t: number; t0: number; p0: [number, number, n
 };
 
 // Мягкое световое пятно (дымка, сияние вдали): плоскость с радиальным градиентом, аддитивно
-const glowTex = (() => { let t: THREE.CanvasTexture | null = null; return () => {
+export const glowTex = (() => { let t: THREE.CanvasTexture | null = null; return () => {
   if (t) return t; const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!;
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256); t = new THREE.CanvasTexture(c); return t; }; })();
