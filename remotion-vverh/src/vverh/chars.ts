@@ -107,6 +107,12 @@ export function refFace(g, who, f = {}, mono?) {
     for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * 13, -33, 10, 0, Math.PI * 2); fillP(g, mono, C.goggle); g.beginPath(); g.arc(sd * 13, -33, 7, 0, Math.PI * 2); fillP(g, mono, grad(g, sd * 13 - 6, -40, sd * 13 + 6, -26, "#efe6ff", C.lens));
       if (!mono) { g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.4; g.beginPath(); g.arc(sd * 13, -33, 4.5, 3.6, 4.6); g.stroke(); } }
   }
+  // очки Грома на лбу Лёвы (с части 5)
+  if (who === "leva" && f.goggles && !f.helmet) {
+    g.fillStyle = mono || "#3a2a22"; g.fillRect(-36, -36, 72, 6);
+    for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * 13, -33, 10, 0, Math.PI * 2); fillP(g, mono, C.goggle); g.beginPath(); g.arc(sd * 13, -33, 7, 0, Math.PI * 2); fillP(g, mono, grad(g, sd * 13 - 6, -40, sd * 13 + 6, -26, "#efe6ff", C.lens));
+      if (!mono) { g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.4; g.beginPath(); g.arc(sd * 13, -33, 4.5, 3.6, 4.6); g.stroke(); } }
+  }
   if (L && f.helmet) {
     g.save(); g.translate(0, -44 + (f.helmetDown || 0) * 8); g.rotate((f.helmetDown || 0) * 0.15);
     g.beginPath(); g.moveTo(-40, 4); g.bezierCurveTo(-40, -32, 40, -32, 40, 4); g.closePath(); fillP(g, mono, grad(g, 30, -26, -30, 4, "#f0c25e", C.helmetSh));

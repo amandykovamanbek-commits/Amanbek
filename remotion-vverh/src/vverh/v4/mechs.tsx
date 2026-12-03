@@ -179,7 +179,11 @@ export const Ark: React.FC<{ p: [number, number, number]; s?: number; t: number;
     {[[-6, 3], [0, -4], [5, 4], [-2, 7], [8, -3]].map(([x, z], i) => <mesh key={i} position={[x, 9 + (i % 3) * 1.5, z]}><boxGeometry args={[1.4, 6 + (i % 3) * 3, 1.4]} />{MAT("#d8d4cc", 0.5, 0.3, "#ffe8b0", 0.15)}</mesh>)}
     <mesh position={[0, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[40, 0.6, 6, 120]} /><meshBasicMaterial color="#7fd8e8" toneMapped={false} transparent opacity={0.4 + lights * 0.5} /></mesh>
     {Array.from({ length: 24 }).map((_, i) => { const a = (i / 24) * Math.PI * 2 + t * 0.05; return <mesh key={i} position={[Math.cos(a) * 33, -6.5, Math.sin(a) * 33]}><sphereGeometry args={[0.8, 8, 6]} /><meshBasicMaterial color={i % 3 ? "#ff5a3a" : "#ffd27a"} toneMapped={false} transparent opacity={0.3 + lights * 0.7} /></mesh>; })}
-    <mesh position={[0, -8.2, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[7, 32]} /><meshBasicMaterial color="#ff6a4a" toneMapped={false} transparent opacity={0.2 + hatch * 0.8} /></mesh>
+    <mesh position={[0, -8.15, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[4.6, 32]} /><meshBasicMaterial color="#ff6a4a" toneMapped={false} transparent opacity={0.15 + hatch * 0.5} /></mesh>
+    <mesh position={[0, -8.1, 0]} rotation={[Math.PI / 2, 0, 0]}><ringGeometry args={[5.2, 6.0, 40]} /><meshBasicMaterial color="#ffb070" toneMapped={false} transparent opacity={0.25 + hatch * 0.45} side={THREE.DoubleSide} /></mesh>
+    {[[14, 16, "#9fe8ff"], [24, 24, "#ffffff"], [33, 32, "#ffb070"]].map(([r, n, c], ri) => Array.from({ length: n as number }).map((_, i) => { const a = (i / (n as number)) * Math.PI * 2 + ri * 0.2; const y = -8 * Math.sqrt(Math.max(0, 1 - ((r as number) / 40) ** 2)) - 0.15;
+      return <mesh key={ri * 100 + i} position={[Math.cos(a) * (r as number), y, Math.sin(a) * (r as number)]}><sphereGeometry args={[0.55, 6, 4]} /><meshBasicMaterial color={c as string} toneMapped={false} transparent opacity={0.3 + lights * 0.7 * (0.7 + 0.3 * Math.sin(t * 3 + i))} /></mesh>; }))}
+    {Array.from({ length: 12 }).map((_, i) => { const a = (i / 12) * Math.PI * 2; return <mesh key={"p" + i} position={[Math.cos(a) * 20, -7.0, Math.sin(a) * 20]} rotation={[0, -a, 0]}><boxGeometry args={[18, 0.25, 0.5]} /><meshStandardMaterial color="#3a3844" metalness={0.5} roughness={0.5} emissive="#7fd8e8" emissiveIntensity={0.25 * lights} /></mesh>; })}
   </group>
 );
 

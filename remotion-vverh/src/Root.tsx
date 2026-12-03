@@ -11,6 +11,8 @@ import { Episode3 } from "./vverh/v4/Episode3";
 import { DURATION4 } from "./vverh/v4/timeline4";
 import { Episode4 } from "./vverh/v5/Episode4";
 import { DURATION5 } from "./vverh/v5/timeline5";
+import { Episode5 } from "./vverh/v6/Episode5";
+import { DURATION6 } from "./vverh/v6/timeline6";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -22,6 +24,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="Vverh2" component={Episode2} durationInFrames={Math.round(DURATION3 * 60)} fps={60} width={1080} height={1920} />
       <Composition id="Vverh3" component={Episode3} durationInFrames={Math.round(DURATION4 * 60)} fps={60} width={1080} height={1920} />
       <Composition id="Vverh4" component={Episode4} durationInFrames={Math.round(DURATION5 * 60)} fps={60} width={1080} height={1920} />
+      <Composition id="Vverh5" component={Episode5} durationInFrames={Math.round(DURATION6 * 60)} fps={60} width={1080} height={1920} />
       <Still id="CharSheet" component={CharSheet} width={1080} height={1920} />
     </>
   );
