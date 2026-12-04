@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const params=new URLSearchParams(location.search);
+const clips=(params.get('c')||'punch-jab,fighting-left-jab').split(',');
+const cols=+(params.get('n')||7);
+const yaw=parseFloat(params.get('yaw')||'1.2');
+const W=1400,H=Math.min(1800,240*clips.length+40);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.outputColorSpace=THREE.SRGBColorSpace;
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
+const g=await L.loadAsync('/assets/fighter.opt.glb');
+const ex=g.parser.json.extras;const ratio=ex.pelvisHeight/ex.m2mPelvisHeight;
+r.setScissorTest(true);
+const rowH=(H-40)/clips.length;
+for(let ci=0;ci<clips.length;ci++){
+  const scene=new THREE.Scene();scene.background=new THREE.Color(ci%2?0x30343c:0x2a2e36);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2.2));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(2,4,3);scene.add(dl);
+  const cg=await L.loadAsync('/assets/human/animations/'+clips[ci]+'.glb');const clip=cg.animations[0];
+  for(const tr of clip.tracks){ if(tr.name.endsWith('.position')){ for(let k=0;k<tr.values.length;k++) tr.values[k]*=ratio; } }
+  for(let i=0;i<cols;i++){
+    const o=SkeletonUtils.clone(g.scene);o.position.x=(i-(cols-1)/2)*1.25;scene.add(o);
+    const mx=new THREE.AnimationMixer(o);mx.clipAction(clip).play();mx.setTime(clip.duration*i/(cols-1));
+    o.traverse(c=>{if(c.isSkinnedMesh)c.frustumCulled=false;});
+  }
+  const hw=cols*0.66;const cam=new THREE.OrthographicCamera(-hw,hw,1,-1,0.1,100);
+  const aspect=W/rowH; const hh=hw/aspect; cam.top=hh; cam.bottom=-hh; cam.updateProjectionMatrix();
+  cam.position.set(Math.sin(yaw)*10,1.0,Math.cos(yaw)*10);cam.lookAt(0,1.0,0);
+  // ortho with yaw: compensate x spread by rotating instances' row instead
+  const y0=H-40-(ci+1)*rowH;
+  r.setViewport(0,y0,W,rowH);r.setScissor(0,y0,W,rowH);r.render(scene,cam);
+  const d=document.createElement('div');d.textContent=clips[ci]+' ('+clip.duration.toFixed(2)+'s)';d.style.cssText=`position:absolute;left:6px;top:${ci*rowH+4}px;color:#fff;font:14px sans-serif`;document.body.appendChild(d);
+}
+window.__done=true;
+</script></body></html>

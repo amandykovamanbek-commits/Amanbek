@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {loadAssets, newPose, sampleClip} from '/src/assets.js';
+const P=new URLSearchParams(location.search);
+const items=(P.get('p')||'idle@0,roundhouse@13,teep@12,sidekick@13,spinkick@19,haymaker@9').split(',');
+const yaw=parseFloat(P.get('yaw')||'1.57');
+const W=+(P.get('w')||1400),H=+(P.get('h')||500);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x30343c);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2.2));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(2,4,3);scene.add(dl);
+const A=await loadAssets();
+const ratio=A.extras.pelvisHeight/A.extras.m2mPelvisHeight;
+const n=items.length;
+for(let i=0;i<n;i++){
+  const [cn,fr]=items[i].split('@');
+  const o=SkeletonUtils.clone(A.gltf.scene);
+  const g=new THREE.Group();g.add(o);g.position.x=(i-(n-1)/2)*1.6;scene.add(g);g.rotation.y=-yaw;
+  o.traverse(c=>{if(c.isSkinnedMesh)c.frustumCulled=false;});
+  const bones=A.anims.bones.map(b=>o.getObjectByName(b));
+  A.anims.fingers.forEach((f,k)=>{const b=o.getObjectByName(f);const q=A.anims.fist[k];b.quaternion.set(q[0],q[1],q[2],q[3]);});
+  const pose=newPose(bones.length);sampleClip(A.anims.clips[cn],(+fr)/30,pose);
+  bones.forEach((b,k)=>b.quaternion.set(pose[k*4],pose[k*4+1],pose[k*4+2],pose[k*4+3]));
+  const PI=bones.length*4;bones[1].position.set(pose[PI]*ratio,pose[PI+1]*ratio,pose[PI+2]*ratio);
+  // marker at 1.65 (head height ref) and 1.28
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.02,2),new THREE.MeshBasicMaterial({color:0xff4040}));m.position.set(g.position.x,1.65,0);scene.add(m);
+  const m2=m.clone();m2.material=new THREE.MeshBasicMaterial({color:0x40ff40});m2.position.y=1.1;scene.add(m2);
+  const d=document.createElement('div');d.textContent=items[i];d.style.cssText=`position:absolute;left:${(i+0.3)*W/n}px;top:4px;color:#fff;font:14px sans-serif`;document.body.appendChild(d);
+}
+const hw=n*0.82;const cam=new THREE.OrthographicCamera(-hw,hw,hw*H/W,-hw*H/W,0.1,100);
+cam.position.set(0,1.0,10);cam.lookAt(0,1.0,0);
+r.render(scene,cam);window.__done=true;
+</script></body></html>

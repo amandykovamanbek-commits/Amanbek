@@ -1,0 +1,22 @@
+{
+  "name": "iron-cage",
+  "version": "1.0.0",
+  "description": "IRON CAGE: MMA 3D — browser fighting game with online multiplayer",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/rollback.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1"
+  },
+  "private": true,
+  "type": "module"
+}

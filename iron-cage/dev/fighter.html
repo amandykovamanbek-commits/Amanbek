@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const params=new URLSearchParams(location.search);
+const anims=(params.get('a')||'none,fighting-idle,punch-cross,kick-roundhouse').split(',');
+const t=parseFloat(params.get('t')||'0.5');
+const yaw=parseFloat(params.get('yaw')||'0');
+const W=+(params.get('w')||1400),H=+(params.get('h')||700);
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x30343c);
+scene.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;
+const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,4,3);scene.add(dl);
+const n=anims.length;
+const cam=new THREE.PerspectiveCamera(+(params.get('fov')||30),W/H,0.1,100);
+const dist=(n-1)*0.9+4;cam.position.set(Math.sin(yaw)*dist,+(params.get('cy')||1.1),Math.cos(yaw)*dist);cam.lookAt(0,+(params.get('ly')||0.95),0);
+const grid=new THREE.GridHelper(10,20,0x555555,0x444444);scene.add(grid);
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
+const g=await L.loadAsync('/assets/'+(params.get('file')||'fighter.glb'));
+const ex=g.parser.json.extras;console.log('extras',JSON.stringify(ex).slice(0,200));
+const ratio=ex.pelvisHeight/ex.m2mPelvisHeight;
+for(let i=0;i<n;i++){
+  const o=SkeletonUtils.clone(g.scene);o.position.x=(i-(n-1)/2)*1.3;scene.add(o);
+  o.traverse(c=>{if(c.isSkinnedMesh){c.frustumCulled=false; const ms=(params.get('ms')||'').split(',');if(ms[i]!==undefined&&ms[i]!==''&&ms[i]!=='-1'){c.morphTargetInfluences[+ms[i]]=1;}}});
+  if(anims[i]!=='none'){
+    const cg=await L.loadAsync('/assets/human/animations/'+anims[i]+'.glb');
+    const clip=cg.animations[0];
+    for(const tr of clip.tracks){ if(tr.name.endsWith('.position')){ for(let k=0;k<tr.values.length;k++) tr.values[k]*=ratio; } }
+    const mx=new THREE.AnimationMixer(o);mx.clipAction(clip).play();mx.setTime(t*clip.duration);
+  }
+}
+r.render(scene,cam);
+window.__done=true;
+</script></body></html>

@@ -1,0 +1,3 @@
+node_modules/
+# raw source assets (CC0, see README); the packed versions live in src/generated/
+assets/

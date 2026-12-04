@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>IRON CAGE — MMA 3D</title>
+<meta name="description" content="IRON CAGE — 3D-файтинг ММА в октагоне: бой с компьютером и онлайн-мультиплеер в одном HTML-файле.">
+<style>
+:root{--red:#c8102e;--red2:#ff2e45;--gold:#d8a73a;--bg:#07080b;--panel:rgba(12,13,18,.86);--line:rgba(255,255,255,.12);--txt:#eef0f4;--mut:#9aa1ae;
+  --head:Impact,"Haettenschweiler","Arial Narrow Bold","Arial Black",sans-serif;--body:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:var(--body);overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10}
+.dim{background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,.82))}
+button{font-family:var(--head);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:0;color:#fff}
+.btn{display:block;width:100%;padding:14px 22px;margin:8px 0;font-size:22px;background:linear-gradient(180deg,#22252e,#15171d);border:1px solid var(--line);border-left:4px solid var(--red);text-align:left;transition:transform .12s,background .12s,border-color .12s;border-radius:2px}
+.btn:hover,.btn.focus{background:linear-gradient(180deg,#b80d26,#7c0818);transform:translateX(6px);border-color:#ff4b5f}
+.btn.small{font-size:16px;padding:10px 16px;display:inline-block;width:auto;margin:6px 6px 0 0}
+.btn.gold{border-left-color:var(--gold)}
+.btn:disabled{opacity:.45;pointer-events:none}
+h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.05em;margin:0;text-transform:uppercase}
+/* loading */
+#loading{background:#050608;flex-direction:column;z-index:50}
+#loading .bar{width:min(420px,70vw);height:6px;background:#1a1c22;margin-top:26px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--red2));transition:width .2s}
+#loading p{color:var(--mut);margin-top:14px;font-size:14px}
+.logo{text-align:center;line-height:.86}
+.logo .l1{font-family:var(--head);font-size:clamp(54px,11vw,128px);letter-spacing:.04em;background:linear-gradient(180deg,#fff 0%,#c9ccd3 48%,#8b8f99 52%,#e9ebef 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 22px rgba(200,16,46,.45))}
+.logo .l2{font-family:var(--head);font-size:clamp(18px,3vw,30px);color:var(--red2);letter-spacing:.5em;margin-top:6px}
+/* menu */
+#menu .wrap{display:grid;grid-template-columns:minmax(280px,420px);gap:10px;justify-items:stretch;text-align:left}
+#menu .logo{margin-bottom:26px}
+#menu .foot{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#6c717c;font-size:12px;padding:0 12px}
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);padding:24px 28px;max-width:min(980px,94vw);max-height:92vh;overflow:auto;backdrop-filter:blur(6px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.panel h2{font-size:34px;margin-bottom:14px}
+.panel h2 b{color:var(--red2);font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.opt button{font-size:15px;padding:8px 14px;background:#1b1d24;border:1px solid var(--line)}
+.opt button.on{background:var(--red);border-color:var(--red2)}
+.lbl{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin-top:6px}
+/* fighter select */
+#select .panel{width:min(1100px,96vw)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 14px}
+.card{position:relative;background:linear-gradient(180deg,#1c1f27,#121318);border:2px solid #252833;padding:9px 12px 10px;cursor:pointer;min-height:100px;transition:border-color .12s,transform .12s;overflow:hidden}
+.card:hover{transform:translateY(-2px);border-color:#555}
+.card.p1{border-color:var(--red2);box-shadow:0 0 0 1px var(--red2) inset}
+.card.p2{border-color:#3d8bff;box-shadow:0 0 0 1px #3d8bff inset}
+.card.p1.p2{border-image:linear-gradient(90deg,var(--red2),#3d8bff) 1}
+.card .flag{font-size:26px;position:absolute;right:10px;top:8px}
+.card .nm{font-family:var(--head);font-size:21px;letter-spacing:.03em;line-height:1.05;padding-right:34px}
+.card .nk{color:var(--gold);font-size:13px;font-style:italic;margin:2px 0 8px}
+.card .sw{position:absolute;left:0;bottom:0;height:4px;width:100%}
+.stats{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 8px;font-size:11px;color:var(--mut);align-items:center}
+.stats i{display:block;height:5px;background:#2a2d36;position:relative}
+.stats i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8b0a1c,var(--red2))}
+.tag{display:inline-block;font-family:var(--head);font-size:12px;padding:2px 6px;margin-right:4px;letter-spacing:.08em}
+.tag.p1{background:var(--red)}.tag.p2{background:#2463c9}
+.versus{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;font-family:var(--head);font-size:26px}
+.versus .vs{color:var(--gold);font-size:30px}
+.versus .side{flex:1}.versus .side.r{text-align:right}
+.versus small{display:block;font-family:var(--body);font-size:12px;color:var(--mut);letter-spacing:.05em}
+/* online */
+.code{font-family:var(--head);font-size:64px;letter-spacing:.25em;color:#fff;background:#0e0f13;border:1px dashed #444;padding:6px 18px;display:inline-block;margin:8px 0}
+input.codein{font-family:var(--head);font-size:34px;letter-spacing:.3em;text-transform:uppercase;width:240px;padding:8px 12px;background:#0e0f13;color:#fff;border:1px solid #444;outline:none}
+input.codein:focus{border-color:var(--red2)}
+.status{color:var(--mut);margin:8px 0;min-height:20px}
+.status.ok{color:#5fe08a}.status.err{color:#ff6b6b}
+.note{color:#7d8390;font-size:12.5px;line-height:1.5;margin-top:12px;max-width:640px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:var(--head);transition:opacity .4s}
+.top{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;align-items:flex-start;gap:10px;padding:0 12px}
+.fp{flex:1;max-width:560px}
+.fp .name{display:flex;align-items:baseline;gap:8px;font-size:clamp(16px,2.1vw,24px);letter-spacing:.04em;text-shadow:0 2px 6px #000}
+.fp .name small{font-family:var(--body);font-size:12px;color:var(--gold);font-style:italic;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fp .name .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1}
+.fp{min-width:0}
+.fp.r .name{flex-direction:row-reverse}
+.hb{position:relative;height:clamp(14px,1.9vw,22px);background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);transform:skewX(-14deg);overflow:hidden;margin-top:3px}
+.fp.r .hb{transform:skewX(14deg)}
+.hb i{position:absolute;top:0;bottom:0;left:0;width:100%;transform-origin:left;transition:transform .08s linear}
+.hb .lag{background:#f0f0f0;transition:transform .6s cubic-bezier(.3,0,.3,1) .25s}
+.hb .val{background:linear-gradient(180deg,#ffe46b,#f6b31c 55%,#d38b06)}
+.hb .val.mid{background:linear-gradient(180deg,#ffb25a,#f2711c 55%,#c95207)}
+.hb .val.low{background:linear-gradient(180deg,#ff6a6a,#e01a2c 55%,#9e0b19)}
+.fp.r .hb i{left:auto;right:0;transform-origin:right}
+.sub{display:flex;gap:6px;margin-top:4px}
+.fp.r .sub{flex-direction:row-reverse}
+.mini{position:relative;flex:1;height:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);transform:skewX(-14deg);overflow:hidden}
+.fp.r .mini{transform:skewX(14deg)}
+.mini i{position:absolute;top:0;bottom:0;left:0;width:100%;transform-origin:left;transition:transform .1s}
+.fp.r .mini i{left:auto;right:0;transform-origin:right}
+.mini.body i{background:#ff8a3c}.mini.sta i{background:#36c6ff}
+.spec{display:flex;gap:3px;margin-top:5px}
+.fp.r .spec{flex-direction:row-reverse}
+.spec i{width:26px;height:6px;background:rgba(255,255,255,.14);transform:skewX(-14deg)}
+.spec i.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.spec.full i{background:#fff;box-shadow:0 0 10px var(--red2);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{background:var(--red2)}}
+.clock{min-width:112px;text-align:center;background:linear-gradient(180deg,rgba(18,19,24,.92),rgba(6,6,8,.92));border:1px solid rgba(255,255,255,.2);padding:4px 10px 6px;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+.clock .rd{font-size:13px;color:var(--gold);letter-spacing:.18em}
+.clock .tm{font-size:clamp(28px,3.4vw,40px);line-height:1}
+.clock .tm.warn{color:var(--red2)}
+.ping{position:absolute;top:max(86px,calc(env(safe-area-inset-top) + 76px));left:50%;transform:translateX(-50%);font-family:var(--body);font-size:12px;color:var(--mut);text-shadow:0 1px 2px #000}
+#banner{position:fixed;left:0;right:0;top:38%;text-align:center;z-index:6;pointer-events:none;font-family:var(--head)}
+#banner .b1{display:inline-block;font-size:clamp(48px,10vw,120px);letter-spacing:.06em;color:#fff;text-shadow:0 6px 0 #000,0 0 30px rgba(200,16,46,.8);transform:skewX(-8deg)}
+#banner .b2{font-size:clamp(16px,2.4vw,28px);color:var(--gold);letter-spacing:.2em;margin-top:4px;text-shadow:0 2px 4px #000}
+#banner.show .b1{animation:slam .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:skewX(-8deg) scale(2.6);opacity:0}100%{transform:skewX(-8deg) scale(1);opacity:1}}
+.pops{position:fixed;inset:0;pointer-events:none;z-index:6}
+.pop{position:absolute;font-family:var(--head);font-size:clamp(18px,2.6vw,30px);letter-spacing:.06em;color:#fff;text-shadow:0 3px 0 #000,0 0 12px rgba(255,46,69,.9);animation:pop 1s ease-out forwards;white-space:nowrap}
+.pop.gold{color:var(--gold);text-shadow:0 3px 0 #000,0 0 12px rgba(216,167,58,.8)}
+@keyframes pop{0%{transform:translateY(10px) scale(.6);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-36px) scale(1);opacity:0}}
+.hint{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:var(--body);font-size:12.5px;color:#c3c7cf;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:3px;white-space:nowrap;transition:opacity 1s}
+.hint b{color:#fff;font-weight:700;background:rgba(255,255,255,.12);padding:0 5px;border-radius:2px}
+#letterbox:before,#letterbox:after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height .5s}
+#letterbox:before{top:0}#letterbox:after{bottom:0}
+#letterbox.on:before,#letterbox.on:after{height:11vh}
+#replay{position:fixed;top:13vh;right:4vw;z-index:6;font-family:var(--head);font-size:26px;letter-spacing:.2em;color:#fff;display:flex;align-items:center;gap:10px}
+#replay i{width:12px;height:12px;border-radius:50%;background:var(--red2);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+/* results */
+#result .panel{width:min(860px,95vw)}
+.winner{font-size:clamp(34px,6vw,64px);line-height:1;margin:4px 0}
+.method{color:var(--gold);font-size:20px;letter-spacing:.1em;font-family:var(--head)}
+table.st{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+table.st td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}
+table.st td:nth-child(2){color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+table.st td:first-child,table.st td:last-child{font-family:var(--head);font-size:20px;width:22%}
+table.st tr:first-child td{font-family:var(--head);font-size:18px;color:#fff}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.cards div{flex:1;min-width:150px;background:#101116;border:1px solid var(--line);padding:8px 10px;text-align:center}
+.cards b{font-family:var(--head);font-size:26px;font-weight:400}
+.cards small{display:block;color:var(--mut);font-size:12px}
+/* break */
+#break .panel{width:min(720px,94vw);text-align:center}
+/* touch */
+.touch{position:fixed;inset:0;pointer-events:none;z-index:7}
+.touch .stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.2);pointer-events:auto;touch-action:none}
+.touch .knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+.touch .tbtns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,70px);gap:8px;pointer-events:auto}
+.touch .tbtns button{height:56px;border-radius:12px;background:rgba(20,20,26,.55);border:2px solid rgba(255,255,255,.25);font-size:13px;letter-spacing:0;text-transform:none;white-space:nowrap;padding:0 2px;touch-action:none}
+body.touchmode #hudHint{display:none}
+.touch .tbtns button.on{background:rgba(200,16,46,.75)}
+.touch .pz{position:absolute;top:calc(max(6px,env(safe-area-inset-top)) + 86px);left:50%;transform:translateX(-50%);width:48px;height:38px;border-radius:10px;background:rgba(20,20,26,.55);border:2px solid rgba(255,255,255,.25);font-size:14px;pointer-events:auto;touch-action:none}
+.touch .tbtns .blk{border-color:#36c6ff}.touch .tbtns .dg{border-color:#5fe08a}.touch .tbtns .sp{border-color:var(--gold)}
+/* controls */
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;font-size:14px;margin:8px 0 12px}
+.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+.keys kbd{font-family:var(--body);font-weight:700;background:#262933;border:1px solid #3a3e4a;border-bottom-width:3px;padding:1px 7px;border-radius:3px;font-size:12.5px;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(10,10,14,.92);border:1px solid var(--line);border-left:4px solid var(--red);padding:12px 18px;z-index:60;font-size:15px;max-width:90vw;transition:opacity .3s}
+#fps{position:fixed;left:8px;bottom:6px;z-index:8;font:12px monospace;color:#8f8;text-shadow:0 1px 2px #000;pointer-events:none}
+.range{width:220px;accent-color:var(--red)}
+@media (max-width:1000px){.stats{grid-template-columns:auto 1fr}.fp .name small{display:none}}
+@media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.keys{grid-template-columns:1fr}.panel{padding:16px}.btn{font-size:19px;padding:12px 16px}}
+@media (max-height:820px){.panel{padding:16px 22px}.panel h2{font-size:28px;margin-bottom:8px}.versus{margin:2px 0 6px;font-size:22px}.grid{margin:6px 0 8px;gap:8px}.card .nk{margin:1px 0 5px}.opt{margin:4px 0 6px}.status{margin:4px 0;min-height:16px}}
+@media (max-height:440px){#menu .foot{display:none}.logo .l1{font-size:42px!important}.btn{font-size:17px;padding:8px 14px;margin:4px 0}}
+@media (max-height:520px){.logo .l1{font-size:48px}#menu .logo{margin-bottom:10px}.btn{padding:9px 16px;margin:5px 0}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="letterbox"></div>
+
+<div id="loading" class="screen">
+  <div class="logo"><div class="l1">IRON CAGE</div><div class="l2">MMA 3D</div></div>
+  <div class="bar"><i id="loadbar"></i></div>
+  <p id="loadtxt">Загрузка арены…</p>
+</div>
+
+<div id="menu" class="screen dim hidden">
+  <div class="wrap">
+    <div class="logo"><div class="l1">IRON CAGE</div><div class="l2">MMA 3D</div></div>
+    <button class="btn" data-act="cpu">Бой с компьютером</button>
+    <button class="btn" data-act="online">Онлайн-бой</button>
+    <button class="btn" data-act="controls">Управление</button>
+    <button class="btn" data-act="settings">Настройки</button>
+  </div>
+  <div class="foot">Оригинальная игра: вымышленная лига и бойцы. 3D-модель — MakeHuman (CC0), анимации — Mesh2Motion (CC0), движок — three.js (MIT), сеть — PeerJS (MIT).</div>
+</div>
+
+<div id="select" class="screen dim hidden">
+  <div class="panel">
+    <h2 id="selTitle">Выбор <b>бойцов</b></h2>
+    <div class="versus"><div class="side" id="vsA"></div><div class="vs">VS</div><div class="side r" id="vsB"></div></div>
+    <div class="lbl" id="selHint">Левый клик — ваш боец, правый клик (или долгое нажатие) — соперник</div>
+    <div class="grid" id="grid"></div>
+    <div id="selOpts" class="row" style="gap:28px;align-items:flex-start">
+      <div id="optAIBox"><div class="lbl">Уровень соперника</div><div class="opt" id="optAI"></div></div>
+      <div><div class="lbl">Раунды</div><div class="opt" id="optRounds"></div></div>
+      <div><div class="lbl">Длительность раунда</div><div class="opt" id="optTime"></div></div>
+    </div>
+    <div class="status" id="selStatus"></div>
+    <div class="row"><button class="btn small" id="selGo">В бой!</button><button class="btn small gold" id="selRandom">Случайно</button><button class="btn small" id="selBack" style="border-left-color:#555">Назад</button></div>
+  </div>
+</div>
+
+<div id="online" class="screen dim hidden">
+  <div class="panel" style="width:min(720px,94vw)">
+    <h2>Онлайн-<b>бой</b></h2>
+    <div id="onChoose">
+      <button class="btn" id="onHost">Создать комнату</button>
+      <div class="lbl" style="margin-top:14px">Или введите код комнаты друга</div>
+      <div class="row"><input class="codein" id="onCode" maxlength="5" placeholder="КОД" autocomplete="off" spellcheck="false"><button class="btn small" id="onJoin">Подключиться</button></div>
+    </div>
+    <div id="onHosting" class="hidden">
+      <div class="lbl">Код комнаты — отправьте его другу</div>
+      <div class="code" id="onCodeShow">-----</div>
+      <div class="row"><button class="btn small" id="onCopy">Скопировать ссылку</button><button class="btn small" id="onCopyCode" style="border-left-color:#555">Скопировать код</button></div>
+    </div>
+    <div class="status" id="onStatus"></div>
+    <div class="note">Соединение напрямую между браузерами (WebRTC). Для поиска друг друга используется бесплатный сервер PeerJS, при строгом NAT — их TURN-ретранслятор. Сетевой код с откатом (rollback) скрывает задержку: ваши удары срабатывают мгновенно даже при пинге 100–150 мс.</div>
+    <div class="row" style="margin-top:10px"><button class="btn small" id="onBack" style="border-left-color:#555">Назад</button></div>
+  </div>
+</div>
+
+<div id="controls" class="screen dim hidden">
+  <div class="panel" style="width:min(820px,94vw)">
+    <h2>Управ<b>ление</b></h2>
+    <div class="keys">
+      <div><span>Передвижение</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / стрелки</span></div>
+      <div><span>Джеб</span><kbd>J</kbd></div>
+      <div><span>Кросс</span><kbd>K</kbd></div>
+      <div><span>Левой в корпус</span><kbd>U</kbd></div>
+      <div><span>Правой в корпус</span><kbd>I</kbd></div>
+      <div><span>Мидл-кик</span><kbd>L</kbd></div>
+      <div><span>Фронт-кик (тип)</span><span><kbd>→</kbd> + <kbd>L</kbd></span></div>
+      <div><span>Сайд-кик</span><span><kbd>←</kbd> + <kbd>L</kbd></span></div>
+      <div><span>Хай-кик</span><kbd>O</kbd></div>
+      <div><span>Вертушка</span><span><kbd>←</kbd> + <kbd>O</kbd></span></div>
+      <div><span>Блок (держать)</span><kbd>Пробел</kbd></div>
+      <div><span>Уклон (с направлением)</span><kbd>Shift</kbd></div>
+      <div><span>Коронный удар (шкала полна)</span><span><kbd>E</kbd> / <kbd>P</kbd></span></div>
+      <div><span>Пауза</span><kbd>Esc</kbd></div>
+    </div>
+    <div class="lbl">Геймпад</div>
+    <div class="note" style="margin-top:4px">Стик/крестовина — движение · X — джеб · Y — кросс · LB/RB — удары в корпус · A — мидл-кик · B — хай-кик · RT — блок · LT — уклон · нажатие стика — коронка. На телефоне — экранный джойстик и кнопки.</div>
+    <div class="lbl" style="margin-top:12px">Советы</div>
+    <div class="note" style="margin-top:4px">Удары после попадания можно связывать в комбо. Уклон в момент удара соперника даёт контрудар с бонусом. Удары в корпус сбивают выносливость, удары в голову — ведут к нокдауну. Шкала коронного удара заполняется от попаданий.</div>
+    <div class="row" style="margin-top:12px"><button class="btn small" data-back>Назад</button></div>
+  </div>
+</div>
+
+<div id="settings" class="screen dim hidden">
+  <div class="panel" style="width:min(640px,94vw)">
+    <h2>Наст<b>ройки</b></h2>
+    <div class="lbl">Качество графики</div><div class="opt" id="optQ"></div>
+    <div class="lbl">Громкость</div><input type="range" class="range" id="optVol" min="0" max="1" step="0.05">
+    <div class="lbl" style="margin-top:12px">Звук</div>
+    <div class="opt"><button id="optMusic">Музыка в меню</button><button id="optVoice">Голос ринг-анонсера</button><button id="optFps">Показывать FPS</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn small" data-back>Назад</button></div>
+  </div>
+</div>
+
+<div id="pause" class="screen dim hidden">
+  <div class="wrap" style="width:min(380px,90vw)">
+    <h2 style="font-size:44px;text-align:center;margin-bottom:12px">Пауза</h2>
+    <button class="btn" data-act="resume">Продолжить</button>
+    <button class="btn" data-act="controls">Управление</button>
+    <button class="btn" data-act="settings">Настройки</button>
+    <button class="btn" data-act="quit">Выйти в меню</button>
+  </div>
+</div>
+
+<div id="break" class="screen hidden" style="align-items:flex-end;padding-bottom:9vh">
+  <div class="panel" id="breakBody"></div>
+</div>
+
+<div id="result" class="screen dim hidden">
+  <div class="panel" id="resBody"></div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="fp l" id="hudA">
+      <div class="name"><span class="nm"></span><small></small></div>
+      <div class="hb"><i class="lag"></i><i class="val"></i></div>
+      <div class="sub"><div class="mini body"><i></i></div><div class="mini sta"><i></i></div></div>
+      <div class="spec"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="clock"><div class="rd" id="hudRound">РАУНД 1</div><div class="tm" id="hudTime">1:30</div></div>
+    <div class="fp r" id="hudB">
+      <div class="name"><span class="nm"></span><small></small></div>
+      <div class="hb"><i class="lag"></i><i class="val"></i></div>
+      <div class="sub"><div class="mini body"><i></i></div><div class="mini sta"><i></i></div></div>
+      <div class="spec"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="ping" id="hudPing"></div>
+  <div class="hint" id="hudHint"><b>WASD</b> движение · <b>J</b> джеб · <b>K</b> кросс · <b>U</b>/<b>I</b> корпус · <b>L</b> мидл · <b>O</b> хай-кик · <b>Пробел</b> блок · <b>Shift</b> уклон · <b>E</b> коронка</div>
+</div>
+<div id="banner"></div>
+<div class="pops" id="pops"></div>
+<div id="replay" class="hidden"><i></i>ПОВТОР</div>
+<div id="toast" class="hidden"></div>
+<div id="fps" class="hidden"></div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

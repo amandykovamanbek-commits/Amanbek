@@ -1,0 +1,91 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const LIST = JSON.parse(decodeURIComponent(new URLSearchParams(location.search).get('list')));
+const FPS = 30;
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+const sk = await L.loadAsync('/assets/human/skeleton.glb');
+const root = sk.scene;
+const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
+const names = bones.map(b => b.name);
+const byName = Object.fromEntries(bones.map(b => [b.name, b]));
+const rest = bones.map(b => ({q: b.quaternion.clone(), p: b.position.clone()}));
+const MAIN = ['root','pelvis','spine_01','spine_02','spine_03','neck_01','head','clavicle_l','clavicle_r','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','ball_l','ball_r'];
+const FING = names.filter(n => /^(thumb|index|middle|ring|pinky)_0[123]_[lr]$/.test(n));
+const mainIdx = MAIN.map(n => names.indexOf(n));
+const chunks = []; const meta = {fps: FPS, bones: MAIN, fingers: FING, clips: []};
+let byteLen = 0;
+function push(arr) { chunks.push(arr); const off = byteLen; byteLen += arr.byteLength; return off; }
+const v = new THREE.Vector3(), pv = new THREE.Vector3();
+for (const item of LIST) {
+  const files = item.files;
+  // reset
+  bones.forEach((b, i) => { b.quaternion.copy(rest[i].q); b.position.copy(rest[i].p); });
+  const frames = [];
+  let tOff = 0;
+  for (const f of files) {
+    const g = await L.loadAsync('/assets/human/animations/' + f + '.glb');
+    const clip = g.animations[0];
+    const mixer = new THREE.AnimationMixer(root);
+    const act = mixer.clipAction(clip); act.play();
+    const n = Math.max(2, Math.round(clip.duration * FPS) + 1);
+    for (let i = 0; i < n; i++) {
+      if (tOff > 0 && i === 0) continue; // avoid duplicate seam frame
+      mixer.setTime(Math.min(clip.duration, i / FPS));
+      root.updateMatrixWorld(true);
+      const fr = {q: bones.map(b => b.quaternion.clone()), p: byName.pelvis.position.clone(), w: {}};
+      for (const e of ['hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'head', 'pelvis']) {
+        byName[e].getWorldPosition(v); fr.w[e] = v.clone();
+      }
+      frames.push(fr);
+    }
+    mixer.stopAllAction(); mixer.uncacheRoot(root);
+    tOff += clip.duration;
+  }
+  const N = frames.length;
+  const clipMeta = {name: item.name, frames: N, tracks: []};
+  for (const bi of mainIdx) {
+    let isStatic = true;
+    const q0 = frames[0].q[bi];
+    for (let i = 1; i < N && isStatic; i++) { if (Math.abs(frames[i].q[bi].dot(q0)) < 0.99999) isStatic = false; }
+    const cnt = isStatic ? 1 : N;
+    const arr = new Int16Array(cnt * 4);
+    let prev = null;
+    for (let i = 0; i < cnt; i++) {
+      const q = frames[i].q[bi].clone();
+      if (prev && prev.dot(q) < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; }
+      prev = q;
+      arr[i * 4] = Math.round(q.x * 32767); arr[i * 4 + 1] = Math.round(q.y * 32767); arr[i * 4 + 2] = Math.round(q.z * 32767); arr[i * 4 + 3] = Math.round(q.w * 32767);
+    }
+    const off = push(arr);
+    clipMeta.tracks.push([off, cnt]);
+  }
+  const parr = new Int16Array(N * 3);
+  for (let i = 0; i < N; i++) { const p = frames[i].p; parr[i * 3] = Math.round(p.x * 10000); parr[i * 3 + 1] = Math.round(p.y * 10000); parr[i * 3 + 2] = Math.round(p.z * 10000); }
+  clipMeta.pos = push(parr);
+  // impact analysis: frame where effector is furthest forward (+Z in skeleton space) relative to pelvis
+  if (item.eff) {
+    let bestExt = -1e9;
+    for (const e of ['hand_l', 'hand_r', 'ball_l', 'ball_r']) {
+      let best = -1e9, bi = 0;
+      for (let i = 0; i < N; i++) { const d = frames[i].w[e].z - frames[i].w.pelvis.z; if (d > best) { best = d; bi = i; } }
+      const ext = best - (frames[0].w[e].z - frames[0].w.pelvis.z);
+      if (ext > bestExt) { bestExt = ext; clipMeta.eff = e; clipMeta.impact = bi; clipMeta.reach = +best.toFixed(3); clipMeta.effY = +frames[bi].w[e].y.toFixed(3); clipMeta.ext = +ext.toFixed(3); }
+    }
+  }
+  // root motion summary (pelvis displacement start->end)
+  clipMeta.dz = +(frames[N - 1].w.pelvis.z - frames[0].w.pelvis.z).toFixed(3);
+  clipMeta.dx = +(frames[N - 1].w.pelvis.x - frames[0].w.pelvis.x).toFixed(3);
+  clipMeta.minHeadY = +Math.min(...frames.map(f => f.w.head.y)).toFixed(3);
+  meta.clips.push(clipMeta);
+  if (item.name === 'idle') meta.fist = FING.map(n => frames[0].q[names.indexOf(n)].toArray().map(x => +x.toFixed(4)));
+}
+const all = new Uint8Array(byteLen); let o = 0;
+for (const c of chunks) { all.set(new Uint8Array(c.buffer), o); o += c.byteLength; }
+let s = ''; for (let i = 0; i < all.length; i += 0x8000) s += String.fromCharCode.apply(null, all.subarray(i, i + 0x8000));
+window.__result = {meta, b64: btoa(s), bytes: byteLen};
+window.__done = true;
+</script></body></html>
