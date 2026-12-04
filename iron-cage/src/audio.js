@@ -1,19 +1,31 @@
 // All sound is synthesized with WebAudio (no sample files): punches, kicks, whooshes, bell,
 // crowd ambience and reactions, a menu beat, plus the browser's speech synthesis as ring announcer.
+// storage may be missing or throw (private mode, sandboxed frames): settings are a convenience only
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } },
+};
+
 export class GameAudio {
   constructor() {
     this.ctx = null;
-    this.volume = +(localStorage.getItem('ic_vol') ?? 0.8);
-    this.musicOn = localStorage.getItem('ic_music') !== '0';
-    this.voiceOn = localStorage.getItem('ic_voice') !== '0';
+    const vol = parseFloat(ls.get('ic_vol'));
+    this.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.8;
+    this.musicOn = ls.get('ic_music') !== '0';
+    this.voiceOn = ls.get('ic_voice') !== '0';
     this.excite = 0.2;
     this.musicTimer = null;
   }
 
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    if (this.failed) return;
+    try { this.setup(); } catch (e) { this.failed = true; this.ctx = null; } // the game runs silently without WebAudio
+  }
+
+  setup() {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) { this.failed = true; return; }
     const c = this.ctx = new AC();
     this.master = c.createGain(); this.master.gain.value = this.volume;
     const comp = c.createDynamicsCompressor();
@@ -29,7 +41,9 @@ export class GameAudio {
     this.startCrowd();
   }
 
-  setVolume(v) { this.volume = v; localStorage.setItem('ic_vol', v); if (this.master) this.master.gain.value = v; }
+  setVolume(v) { this.volume = v; ls.set('ic_vol', String(v)); if (this.master) this.master.gain.value = v; }
+  setMusic(on) { this.musicOn = on; ls.set('ic_music', on ? '1' : '0'); }
+  setVoice(on) { this.voiceOn = on; ls.set('ic_voice', on ? '1' : '0'); }
 
   impulse(sec, decay) {
     const c = this.ctx, n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);

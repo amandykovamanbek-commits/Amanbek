@@ -677,8 +677,8 @@ class Game {
     const v = $('#optVol'); v.value = this.audio.volume;
     v.oninput = () => this.audio.setVolume(+v.value);
     const tog = (id, get, setv) => { const b = $(id); b.classList.toggle('on', get()); b.onclick = () => { setv(!get()); b.classList.toggle('on', get()); }; };
-    tog('#optMusic', () => this.audio.musicOn, v2 => { this.audio.musicOn = v2; localStorage.setItem('ic_music', v2 ? '1' : '0'); if (v2 && this.mode === 'demo') this.audio.startMusic(); else this.audio.stopMusic(); });
-    tog('#optVoice', () => this.audio.voiceOn, v2 => { this.audio.voiceOn = v2; localStorage.setItem('ic_voice', v2 ? '1' : '0'); });
+    tog('#optMusic', () => this.audio.musicOn, v2 => { this.audio.setMusic(v2); if (v2 && this.mode === 'demo') this.audio.startMusic(); else this.audio.stopMusic(); });
+    tog('#optVoice', () => this.audio.voiceOn, v2 => { this.audio.setVoice(v2); });
     tog('#optFps', () => this.showFps, v2 => { this.showFps = v2; store.set('fps', v2); if (!v2) $('#fps').classList.add('hidden'); });
     this.show('settings');
   }
@@ -787,10 +787,19 @@ class Game {
 
   // ---------------------------------------------------------------- online lobby
   openOnline() {
-    $('#onChoose').classList.remove('hidden');
+    const blocked = this.onlineBlocked();
+    $('#onChoose').classList.toggle('hidden', blocked);
     $('#onHosting').classList.add('hidden');
-    this.onStatus('');
+    if (blocked) this.onStatus('Онлайн-бой недоступен в этом окне предпросмотра: здесь запрещены прямые соединения между браузерами. Скачайте файл IronCage.html и откройте его в браузере — там онлайн работает. Бой с компьютером доступен и здесь.', 'err');
+    else this.onStatus('');
     this.show('online');
+  }
+
+  // online play needs WebRTC and a WebSocket to the PeerJS server; preview frames (such as chat artifacts) forbid both
+  onlineBlocked() {
+    if (/(^|\.)(claudeusercontent\.com|claude\.ai)$/.test(location.hostname)) return true;
+    if (self.origin === 'null' && /^https?:$/.test(location.protocol)) return true; // sandboxed frame with an opaque origin
+    try { const pc = new RTCPeerConnection(); pc.close(); return false; } catch (e) { return true; }
   }
 
   onStatus(t, cls = '') { const el = $('#onStatus'); el.textContent = t; el.className = 'status ' + cls; }
