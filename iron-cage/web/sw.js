@@ -2,7 +2,7 @@
 // (fights against the computer work offline; online fights still need the internet).
 // Fresh copies come from the network first; a slow or missing connection falls back to the saved copy.
 const CACHE = 'ironcage-__VERSION__';
-const CORE = ['./', 'play.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const CORE = ['./', 'play.html', 'manifest.webmanifest', 'icons/favicon-48.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/apple-touch-icon.png', 'fonts/oswald-lat.woff2', 'fonts/oswald-cyr.woff2'];
 const WAIT = 3500;  // ms to wait for the network before answering from the cache
 
