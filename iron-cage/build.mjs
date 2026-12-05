@@ -88,6 +88,8 @@ const hash = createHash('sha256');
 const walk = d => readdirSync(d, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))
   .forEach(e => { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else { hash.update(p); hash.update(readFileSync(p)); } });
 walk(SITE);
+const worker = readFileSync('web/sw.js', 'utf8');
+hash.update(worker);
 const version = hash.digest('hex').slice(0, 12);
-writeFileSync(`${SITE}/sw.js`, readFileSync('web/sw.js', 'utf8').replace('__VERSION__', version));
+writeFileSync(`${SITE}/sw.js`, worker.replace('__VERSION__', version));
 console.log(`site/: landing page, play.html ${size} MB, offline cache ${version}, link previews for ${SITE_URL}`);
