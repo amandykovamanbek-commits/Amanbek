@@ -1,5 +1,5 @@
 // Captures the website's pictures from the running game: fight scenes, fighter portraits,
-// a knockout replay and the phone controls. usage: node dev/capture.cjs <game url> <outdir> [hero|portraits|ko|phone ...]
+// a knockout replay and the phone controls. usage: node dev/capture.cjs <game url> <outdir> [hero|wide|portraits|ko|phone ...]
 const {chromium, devices} = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -54,6 +54,23 @@ async function standoff(p, a, b) {
     await p.context().close();
   }
 
+  if (want('wide')) {
+    // the site's hero: AI vs AI in the cage, the picture shifted right to leave the left third for the headline
+    const p = await open(b, url, {viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1}, 3);
+    await p.addStyleTag({content: HIDE});
+    await p.evaluate(() => {
+      const g = window.__game, W = innerWidth, H = innerHeight;
+      g.hideAll();
+      g.R.camera.setViewOffset(W, H, -Math.round(W * 0.17), 0, W, H);
+    });
+    for (let i = 0; i < 28; i++) {
+      await p.waitForTimeout(1100);
+      await p.screenshot({path: path.join(outdir, `wide-${String(i).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 92});
+    }
+    console.log('wide frames done');
+    await p.context().close();
+  }
+
   if (want('portraits')) {
     const p = await open(b, url, {viewport: {width: 720, height: 900}, deviceScaleFactor: 1}, 3);
     await p.addStyleTag({content: HIDE});
@@ -69,8 +86,8 @@ async function standoff(p, a, b) {
             let ux = o.x - f.x, uz = o.z - f.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
             const ang = who ? -0.55 : 0.55;  // three-quarter view from the open side
             const cx = ux * Math.cos(ang) - uz * Math.sin(ang), cz = ux * Math.sin(ang) + uz * Math.cos(ang);
-            this.cam.position.set(head.x + cx * 1.55, head.y + 0.02, head.z + cz * 1.55);
-            this.cam.lookAt(head.x, head.y - 0.3, head.z);
+            this.cam.position.set(head.x + cx * 1.9, head.y + 0.05, head.z + cz * 1.9);
+            this.cam.lookAt(head.x, head.y - 0.2, head.z);
             this.cam.fov = 30; this.cam.updateProjectionMatrix();
           };
         }, who);
@@ -106,11 +123,11 @@ async function standoff(p, a, b) {
   }
 
   if (want('phone')) {
-    const p = await open(b, url, {...devices['Pixel 7 landscape'], deviceScaleFactor: 2}, 1);
+    const p = await open(b, url, {...devices['Pixel 7 landscape'], deviceScaleFactor: 2}, 3);
     await p.tap('[data-act=cpu]');
     await p.tap('#selGo');
     await p.waitForFunction(() => window.__game.state.m.phase === 1, null, {timeout: 120000});
-    await p.evaluate(() => { const g = window.__game; g.ai.think = () => 0; g.state.f[g.local].spec = 100; });
+    await p.evaluate(() => { const g = window.__game; g.ai.think = () => 0; g.lowFps = -1e9; const s = g.state; s.f[g.local].spec = 100; s.f[0].x = -0.75; s.f[1].x = 0.75; s.f[0].z = s.f[1].z = 0; });
     await p.waitForTimeout(3500);
     const cdp = await p.context().newCDPSession(p);
     const [jx, jy] = await p.evaluate(() => { const b = window.__game.touch.btn.find(x => x.id === 'cross'); return [b.cx, b.cy]; });

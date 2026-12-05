@@ -1,0 +1,25 @@
+{
+  "name": "IRON CAGE — MMA 3D",
+  "short_name": "IRON CAGE",
+  "description": "3D-бои в октагоне: против компьютера или друга онлайн.",
+  "lang": "ru",
+  "dir": "ltr",
+  "id": "./play.html",
+  "start_url": "./play.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "categories": ["games", "sports"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "img/shot-wide.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "Бой в октагоне"},
+    {"src": "img/shot-phone.jpg", "sizes": "1726x751", "type": "image/jpeg", "form_factor": "narrow", "label": "Управление на телефоне"}
+  ]
+}
