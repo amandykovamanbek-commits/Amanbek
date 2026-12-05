@@ -44,6 +44,7 @@
 |---|---|---|---|
 | `cards` | Дуга стеклянных карточек со скринами, вращается в 3D | `images[]`, `y` (0.3), `r` радиус (470), `span` градусы (150), `spin` °/с (7), `w`, `h` | ref1, ref2 |
 | `card` | Стеклянная плашка с цифрой или текстом | `text`, `sub`, `image?`, `x`, `y`, `w`, `rot` | ref2 ценники |
+| `chip` | Стеклянный ярлык-слово (пилюля), их может быть несколько сразу | `text`, `x`, `y`, `rot`, `accent` | «тихий / громкий», перечисления |
 | `counter` | Бегущее число | `from`, `to`, `d` длительность счёта, `prefix`, `suffix`, `label`, `y`, `color`, `glow` | рост чека, подписчики |
 | `cutaway` | Полноэкранная вставка: фон + заголовок + картинка/число | `bg`: white, dark, navy, sky, teal или CSS; `title`, `kicker`, `image`, `iw`, `ih`, `rot`, `number`, `ns`, `numberColor`, `sub`, `glowColor` | ref3 «1917», ref2 «небо», ref4 |
 | `phone` | Светящийся телефон со скрином на чёрном | `image`, `glow` (цвет), `bg: false` (без чёрного фона) | ref3 Reels |
@@ -55,7 +56,7 @@
 | `flash` | Белая (или `color`) вспышка | `t`, `d`, `a` | акцент |
 | `whip` | Хлыст-переход камеры (сдвиг + размытие) | `t`, `d` | на склейке или входе вставки |
 
-Звуки элементов добавляются автоматически (`getSfx` в шаблоне): cards → whoosh+pop, card/image → pop, counter → тики+coin, cutaway/phone/band/whip → whoosh, flash/title → hit, notif → ding, endcard → success. Свои звуки задаются в `sfx[]`. Доступные `k`: pop, whoosh, send, beep, sparkle, tick, click, coin, hit, stamp, wah, buzz, ding, error, hum, knock, creak, success.
+Звуки элементов добавляются автоматически (`getSfx` в шаблоне): cards → whoosh+pop, card/image/chip → pop, counter → тики+coin, cutaway/phone/band/whip → whoosh, flash/title → hit, notif → ding, endcard → success. Свои звуки задаются в `sfx[]`. Доступные `k`: pop, whoosh, send, beep, sparkle, tick, click, coin, hit, stamp, wah, buzz, ding, error, hum, knock, creak, success.
 
 ## Новый тип элемента
 Если в ролике нужно то, чего нет в таблице (мультяшный герой, перечёркнутые карточки, ряд цветных кадров), добавь в `index.html` проекта пару функций `B.<type>` (собрать DOM) и `U.<type>` (обновить по времени t) по образцу соседних и звук в `getSfx`. Шаблон в скилле трогать не нужно: правится копия в проекте.

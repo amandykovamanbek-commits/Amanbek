@@ -74,6 +74,9 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
 .end .hd { font-size: 38px; opacity: .5; margin-top: 10px; }
 .title { left: 40px; right: 40px; text-align: center; font-family: 'Manrope'; font-weight: 800; font-size: 110px; letter-spacing: -0.03em; text-transform: uppercase;
   color: rgba(255,255,255,.92); -webkit-text-stroke: 2px rgba(255,255,255,.7); text-shadow: 0 0 30px rgba(255,255,255,.55), 0 0 80px rgba(255,255,255,.25); }
+.chip { padding: 18px 38px; border-radius: 999px; font-family: 'Manrope'; font-weight: 800; font-size: 56px; letter-spacing: -0.03em; color: #fff; white-space: nowrap;
+  background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.chip.a { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow), 0 20px 50px rgba(0,0,0,.4); }
 .bar { position: absolute; left: 0; right: 0; background: #000; }
 .bandtx { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-family: 'Manrope'; font-weight: 600; font-size: 54px; letter-spacing: -0.03em; }
 </style></head>
@@ -275,6 +278,13 @@ U.image = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
   n.style.left = ((s.x ?? .5) * 1080 - (s.w || 600) / 2) + 'px'; n.style.top = ((s.y ?? .3) * 1920 - (s.h || 400) / 2) + 'px';
   blurIn(n, io, { dy: 120, s0: .8, extra: `perspective(1200px) rotateY(${(s.ry ?? 0) + Math.sin(t * .8) * 3}deg) rotateZ(${s.rot ?? 0}deg)` }); };
 
+// chip — стеклянный ярлык-слово (тихий / громкий, настроение / желание): ярлыки, которые «вешают» на героя
+B.chip = (s) => add(s, $(`<div class="chip ${s.accent ? 'a' : ''}">${esc(s.text)}</div>`));
+U.chip = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .22);
+  const w = n.offsetWidth; n.style.left = Math.max(30, Math.min(1050 - w, (s.x ?? .5) * 1080 - w / 2)) + 'px'; n.style.top = ((s.y ?? .3) * 1920) + 'px';
+  const fl = Math.sin((t - s.t0) * 1.7 + (s.x ?? 0) * 9) * 8;
+  blurIn(n, io, { dy: 90, s0: .6, extra: `translateY(${fl}px) rotate(${(s.rot ?? 0) * io.k}deg)` }); };
+
 // endcard — аватар + имя + ник на чёрном (ref1 финал)
 B.endcard = (s) => add(s, $(`<div class="end"><div class="av"><img src="${s.avatar}"></div><div class="nm">${esc(s.name)}</div><div class="hd">${esc(s.handle)}</div></div>`), 'full');
 U.endcard = (s, n, t) => { const io = inout(t, s.t0, s.t1 + 1, .5, .01); n.style.display = io.vis ? 'flex' : 'none';
@@ -314,7 +324,7 @@ window.renderAt = (t) => {
 window.getSfx = () => { const ev = [];
   for (const s of (P.elements || [])) { const t0 = s.t0 ?? s.t;
     if (s.type === 'cards') { ev.push({ t: t0 - .05, k: 'whoosh' }); (s.images || []).forEach((_, i) => ev.push({ t: t0 + .2 + i * .06, k: 'pop' })); }
-    if (s.type === 'card' || s.type === 'image') ev.push({ t: t0, k: 'pop' });
+    if (s.type === 'card' || s.type === 'image' || s.type === 'chip') ev.push({ t: t0, k: 'pop' });
     if (s.type === 'counter') { for (let x = 0; x < (s.d ?? 1.2); x += .08) ev.push({ t: t0 + x, k: 'tick' }); ev.push({ t: t0 + (s.d ?? 1.2), k: 'coin' }); }
     if (s.type === 'cutaway') { ev.push({ t: t0 - .08, k: 'whoosh' }); ev.push({ t: s.t1 - .12, k: 'whoosh' }); }
     if (s.type === 'phone' || s.type === 'band' || s.type === 'whip') ev.push({ t: t0 - .08, k: 'whoosh' });

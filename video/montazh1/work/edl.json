@@ -1,0 +1,12 @@
+{
+ "src": "/home/user/Amanbek/video/montazh1/src/raw.mp4",
+ "duration": 34.04,
+ "segments": [
+  {
+   "src_in": 0,
+   "src_out": 34.04,
+   "out_in": 0.0
+  }
+ ],
+ "cuts": []
+}
