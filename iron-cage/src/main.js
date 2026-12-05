@@ -6,7 +6,8 @@ import {createMatch, step, cloneState, ST, PH, MOVES, METHOD, FPS} from './sim.j
 import {FighterView} from './fighter.js';
 import {Arena, drawJumbo} from './arena.js';
 import {Renderer, CameraDirector, QUALITY} from './render.js';
-import {Input, buildTouchControls} from './input.js';
+import {Input} from './input.js';
+import {TouchControls} from './touch.js';
 import {AI, AI_LEVELS} from './ai.js';
 import {GameAudio} from './audio.js';
 import {NetSession, Rollback, NET_VERSION} from './net.js';
@@ -76,7 +77,8 @@ class Game {
     requestAnimationFrame(t => this.frame(t));
     window.__ready = true;
     const m = location.hash.match(/join=([A-Za-z0-9]{5})/);
-    if (m) { this.show('online'); $('#onCode').value = m[1].toUpperCase(); }
+    if (m) { this.openOnline(); $('#onCode').value = m[1].toUpperCase(); }
+    else if (location.hash === '#online') this.openOnline();
   }
 
   // ---------------------------------------------------------------- views
@@ -136,7 +138,7 @@ class Game {
     $('#hud').classList.remove('hidden');
     this.setupHud();
     this.hintTimer = 8;
-    if (this.isTouch) this.touchUI.classList.remove('hidden');
+    this.enterFight();
   }
 
   startOnline(cfg) {
@@ -163,14 +165,15 @@ class Game {
     $('#hud').classList.remove('hidden');
     this.setupHud();
     this.hintTimer = 8;
-    if (this.isTouch) this.touchUI.classList.remove('hidden');
+    this.enterFight();
   }
 
   quitToMenu() {
     if (this.net) { this.net.close('quit'); this.net = null; }
     this.rb = null;
     $('#hud').classList.add('hidden');
-    if (this.touchUI) this.touchUI.classList.add('hidden');
+    document.body.classList.remove('infight');
+    if (this.touch) this.touch.show(false);
     $('#banner').innerHTML = '';
     this.paused = false;
     this.startDemo();
@@ -285,6 +288,7 @@ class Game {
         const mv = MOVES[e.mv];
         const v = s.f[e.v], att = s.f[e.a];
         if (!demo) A.hit(e.p, e.z, e.bl, mv.kick);
+        if (!demo && this.isTouch && !e.bl && e.v === this.local) this.touch.buzz(e.p > 0.6 ? 45 : 18);
         const view = this.views[e.v];
         if (view) {
           const p = new THREE.Vector3();
@@ -313,6 +317,7 @@ class Game {
         this.excite = 1;
         if (!demo) {
           this.banner('НОКДАУН!', this.nameOf(1 - e.a) + ' роняет соперника');
+          if (this.isTouch && e.a === this.local) this.touch.buzz([80, 60, 120]);
           setTimeout(() => A.thud(), 380);
           A.react('roar');
           A.say('Нокдаун!', {interrupt: true});
@@ -475,6 +480,8 @@ class Game {
       $(sel + ' small').textContent = '«' + r.nick + '»' + (this.mode === 'online' ? (id === this.local ? ' · ВЫ' : ' · СОПЕРНИК') : '');
     }
     this.lastHud = {};
+    this.keyHint = this.keyHint || $('#hudHint').innerHTML;
+    $('#hudHint').innerHTML = this.isTouch ? 'Ведите пальцем по кнопкам, не отрывая его, — удары свяжутся в комбо' : this.keyHint;
     $('#hudHint').style.opacity = 1;
   }
 
@@ -497,6 +504,11 @@ class Game {
         $(sel + ' .spec').classList.toggle('full', v >= 5);
       });
     });
+    if (this.isTouch) {
+      set('tspec', Math.floor(s.f[this.local].spec), v => this.touch.setSpec(v));
+      // a phone turned upright mid-fight: pause until it is turned back
+      if (this.mode === 'local' && !this.paused && m.phase === PH.FIGHT && this.portrait.matches) this.setPause(true);
+    }
     set('round', m.round + '/' + m.rounds, () => { $('#hudRound').textContent = `РАУНД ${m.round} / ${m.rounds}`; });
     set('time', fmtTime(m.time), v => { $('#hudTime').textContent = v; $('#hudTime').classList.toggle('warn', m.time < 10 * FPS && m.phase === PH.FIGHT); });
     if (this.mode === 'online') set('ping', Math.round(this.net ? this.net.rtt : 0), v => { $('#hudPing').textContent = `пинг ${v} мс`; });
@@ -562,6 +574,7 @@ class Game {
       ${this.statsRows(a, b).map(r => `<tr><td>${r[1]}</td><td>${r[0]}</td><td>${r[2]}</td></tr>`).join('')}</table>
       <div class="note" style="margin:0 auto">Совет из угла: ${tips[m.round % tips.length]}</div>`;
     $('#break').classList.remove('hidden');
+    if (this.touch) this.touch.releaseAll();
   }
 
   showResult() {
@@ -605,6 +618,7 @@ class Game {
 
   show(id, hideOthers = true) {
     if (hideOthers) this.hideAll();
+    if (this.touch && !this.touch.editing) this.touch.releaseAll();
     this.screenStack = this.screenStack || [];
     $('#' + id).classList.remove('hidden');
     this.current = id;
@@ -617,11 +631,22 @@ class Game {
     window.addEventListener('keydown', firstGesture, {once: true});
     this.isTouch = matchMedia('(pointer: coarse)').matches;
     document.body.classList.toggle('touchmode', this.isTouch);
-    this.touchUI = buildTouchControls(this.input, document.body, () => {
+    this.portrait = matchMedia('(orientation: portrait)');
+    this.touch = new TouchControls(this.input, document.body, () => {
       if ((this.mode === 'local' || this.mode === 'online') && $('#result').classList.contains('hidden')) this.setPause(this.mode === 'local' ? !this.paused : $('#pause').classList.contains('hidden'));
     });
-    this.touchUI.classList.add('hidden');
-    window.addEventListener('touchstart', () => { if (!this.isTouch) { this.isTouch = true; document.body.classList.add('touchmode'); if (this.mode === 'local' || this.mode === 'online') this.touchUI.classList.remove('hidden'); } }, {passive: true});
+    this.touch.onEditDone = () => this.closeLayoutEditor();
+    window.addEventListener('touchstart', () => {
+      if (this.isTouch) return;
+      this.isTouch = true;
+      document.body.classList.add('touchmode');
+      this.updateFsButton();
+      if (this.mode === 'local' || this.mode === 'online') this.touch.show(true);
+    }, {passive: true});
+    $('#fsBtn').addEventListener('click', () => this.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => this.updateFsButton());
+    document.addEventListener('webkitfullscreenchange', () => this.updateFsButton());
+    this.updateFsButton();
 
     $$('[data-act]').forEach(b => b.addEventListener('click', () => {
       A.init();
@@ -680,7 +705,63 @@ class Game {
     tog('#optMusic', () => this.audio.musicOn, v2 => { this.audio.setMusic(v2); if (v2 && this.mode === 'demo') this.audio.startMusic(); else this.audio.stopMusic(); });
     tog('#optVoice', () => this.audio.voiceOn, v2 => { this.audio.setVoice(v2); });
     tog('#optFps', () => this.showFps, v2 => { this.showFps = v2; store.set('fps', v2); if (!v2) $('#fps').classList.add('hidden'); });
+    const T = this.touch;
+    $('#touchSet').classList.toggle('hidden', !this.isTouch);
+    const choice = (id, key, parse) => $$(id + ' button').forEach(b => {
+      b.classList.toggle('on', String(T.cfg[key]) === b.dataset.v);
+      b.onclick = () => { T.set(key, parse(b.dataset.v)); choice(id, key, parse); };
+    });
+    choice('#optHand', 'left', v => v === 'true');
+    choice('#optJoy', 'joy', v => v);
+    tog('#optVib', () => T.cfg.vib, v2 => { T.set('vib', v2); if (v2) T.buzz(40); });
+    $('#optLayout').onclick = () => this.openLayoutEditor();
     this.show('settings');
+  }
+
+  // drag-to-place editor for the on-screen controls, opened from Settings
+  openLayoutEditor() {
+    this.hideAll();
+    this.touch.show(true);
+    this.touch.edit(true);
+  }
+
+  closeLayoutEditor() {
+    this.touch.edit(false);
+    if (this.mode !== 'local' && this.mode !== 'online') this.touch.show(false);
+    this.openSettings();
+  }
+
+  enterFight() {
+    document.body.classList.add('infight');
+    if (this.isTouch) this.touch.show(true);
+  }
+
+  // phones: fight full screen, held in landscape where the browser allows it
+  fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  fsSupported() {
+    const el = document.documentElement;
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+
+  goFullscreen() {
+    if (!this.fsSupported() || this.fsElement()) return;
+    const el = document.documentElement;
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } };
+    try {
+      const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, {navigationUI: 'hide'});
+      if (r && r.then) r.then(lock, () => {}); else lock();
+    } catch (e) { /* refused */ }
+  }
+
+  toggleFullscreen() {
+    if (!this.fsElement()) { this.goFullscreen(); return; }
+    try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ }
+  }
+
+  updateFsButton() {
+    const b = $('#fsBtn');
+    b.classList.toggle('hidden', !this.isTouch || !this.fsSupported());
+    b.classList.toggle('on', !!this.fsElement());
   }
 
   // ---------------------------------------------------------------- fighter select
@@ -720,6 +801,7 @@ class Game {
     opt('#optRounds', [['1', 1], ['3', 3], ['5', 5]], 'rounds');
     opt('#optTime', [['1:00', 60], ['1:30', 90], ['2:00', 120], ['3:00', 180]], 'sec');
     $('#selGo').onclick = () => {
+      if (this.isTouch) this.goFullscreen();
       if (this.selMode === 'cpu') this.startLocal();
       else { this.myReady = !this.myReady; this.net.sendCtrl({t: 'ready', v: this.myReady, pick: this.myPick}); this.refreshSelect(); this.tryStartOnline(); }
     };
@@ -850,6 +932,7 @@ class Game {
         $('#onHosting').classList.remove('hidden');
         // a link to a local file is useless to a friend: share only the code then
         $('#onCopy').classList.toggle('hidden', location.protocol === 'file:');
+        $('#onShare').classList.toggle('hidden', !navigator.share || location.protocol === 'file:');
         $('#onCodeShow').textContent = code;
       } catch (e) { $('#onChoose').classList.remove('hidden'); }
     };
@@ -863,6 +946,10 @@ class Game {
     const link = () => location.href.split('#')[0] + '#join=' + $('#onCodeShow').textContent;
     $('#onCopy').onclick = () => this.copy(link(), 'Ссылка скопирована');
     $('#onCopyCode').onclick = () => this.copy($('#onCodeShow').textContent, 'Код скопирован');
+    $('#onShare').onclick = () => {
+      const code = $('#onCodeShow').textContent;
+      try { navigator.share({title: 'IRON CAGE — MMA 3D', text: 'Заходи на бой в IRON CAGE! Код комнаты: ' + code, url: link()}).catch(() => {}); } catch (e) { this.copy(link(), 'Ссылка скопирована'); }
+    };
     $('#onBack').onclick = () => { if (this.net) this.net.close('quit'); this.net = null; this.show('menu'); };
   }
 
