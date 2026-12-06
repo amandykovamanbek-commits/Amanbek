@@ -2,8 +2,9 @@
 // подпись над каждым, скруглённые карточки на чёрном. Видео идут синхронно с нуля, длина — по верхнему.
 // usage:
 //   node compare.cjs <верх.mp4> <низ.mp4> <out.mp4> [--top "Монтаж от Claude"] [--bottom "Оригинал"]
-//                    [--accent "Claude"] [--audio top|bottom] [--reencode-audio]
-// --accent        часть верхней подписи, которую красим градиентом (по умолчанию «Claude», если оно есть в подписи)
+//                    [--icon claude|<файл.png/svg>] [--accent "Claude"] [--audio top|bottom] [--reencode-audio]
+// --icon          значок перед верхней подписью: claude — терракотовый знак Claude, или свой файл
+// --accent        часть верхней подписи, которую красим градиентом (по умолчанию «Claude», если оно есть в подписи и нет значка)
 // --audio         чей звук взять (top по умолчанию); звук копируется без перекодирования, --reencode-audio -> AAC 256k
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
@@ -15,7 +16,12 @@ if (!top || !bottom || !out || [top, bottom, out].some(a => a.startsWith('--')))
   console.error('usage: node compare.cjs <верх.mp4> <низ.mp4> <out.mp4> [--top ...] [--bottom ...] [--accent ...] [--audio top|bottom]'); process.exit(2); }
 const opt = (n, d) => { const i = args.indexOf(n); return i > 2 ? args[i + 1] : d; };
 const topLabel = opt('--top', 'Монтаж от Claude'), botLabel = opt('--bottom', 'Оригинал');
-const accent = opt('--accent', topLabel.includes('Claude') ? 'Claude' : '');
+const icon = opt('--icon', '');
+const accent = opt('--accent', !icon && topLabel.includes('Claude') ? 'Claude' : '');
+// знак Claude: терракотовая «искра» из 12 лучей разной длины, сужающихся к центру
+const CLAUDE = (() => { const L = [46, 38, 44, 36, 45, 40, 47, 37, 43, 39, 45, 36], J = [0, 4, -3, 2, -4, 3, -2, 4, -3, 1, -4, 2], w0 = 4, w1 = 11;
+  const rays = L.map((l, i) => `<path transform="rotate(${i * 30 + J[i]})" d="M${-w0 / 2} 0L${-w1 / 2} ${-(l - w1 / 2)}A${w1 / 2} ${w1 / 2} 0 0 1 ${w1 / 2} ${-(l - w1 / 2)}L${w0 / 2} 0Z"/>`).join('');
+  return `<svg class="ic" viewBox="-50 -50 100 100" fill="#D97757">${rays}<circle r="9"/></svg>`; })();
 const audioFrom = opt('--audio', 'top') === 'bottom' ? 1 : 0;
 
 const probe = (f) => {
@@ -40,7 +46,9 @@ const fps = Math.round(A.fps) || 30, D = A.d;
 
 const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const font = 'file://' + path.resolve(__dirname, '..', 'assets', 'fonts', 'Inter.ttf');
-const topHtml = accent && topLabel.includes(accent) ? esc(topLabel).replace(esc(accent), `<span class="gr">${esc(accent)}</span>`) : esc(topLabel);
+const topText = accent && topLabel.includes(accent) ? esc(topLabel).replace(esc(accent), `<span class="gr">${esc(accent)}</span>`) : esc(topLabel);
+const iconHtml = !icon ? '' : icon === 'claude' ? CLAUDE : `<img class="ic" src="file://${path.resolve(icon)}">`;
+const topHtml = `<span class="row">${iconHtml}<span>${topText}</span></span>`;
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: 'InterV'; src: url('${font}'); font-weight: 100 900; }
 html, body { margin: 0; width: ${W}px; height: ${H}px; background: transparent; overflow: hidden; }
@@ -48,6 +56,8 @@ canvas { position: absolute; left: 0; top: 0; }
 .lb { position: absolute; left: 0; right: 0; text-align: center; font-family: 'InterV'; font-weight: 700; font-size: 62px;
   letter-spacing: -0.035em; line-height: 1; color: #fff; white-space: nowrap; }
 .lb.m { color: rgba(255,255,255,.72); }
+.row { display: inline-flex; align-items: center; gap: 20px; }
+.ic { height: 1.15em; width: auto; display: block; flex: none; }
 .gr { display: inline-block; background: linear-gradient(90deg,#0894FF 0%,#C959DD 36%,#FF2E54 70%,#FF9004 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 24px rgba(201,89,221,.38)); }
 </style></head><body><canvas id="c" width="${W}" height="${H}"></canvas>
