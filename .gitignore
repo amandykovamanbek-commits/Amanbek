@@ -14,3 +14,4 @@ video/out/
 !video/howto/out/*.mp4
 !video/limits/out/*.mp4
 !video/montazh1/out/*.mp4
+!video/montazh1-16x9/out/*.mp4

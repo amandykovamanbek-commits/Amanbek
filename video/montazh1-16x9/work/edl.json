@@ -1,0 +1,14 @@
+{
+ "src": "/home/user/Amanbek/video/montazh1-16x9/src/clean.mp4",
+ "width": 1920,
+ "height": 1080,
+ "duration": 34.04,
+ "segments": [
+  {
+   "src_in": 0,
+   "src_out": 34.04,
+   "out_in": 0.0
+  }
+ ],
+ "cuts": []
+}

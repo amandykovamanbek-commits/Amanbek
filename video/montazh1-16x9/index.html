@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>montazh</title>
+<style>
+@font-face { font-family: 'Oswald'; src: url('fonts/Oswald.ttf'); font-weight: 200 700; }
+@font-face { font-family: 'Manrope'; src: url('fonts/Manrope.ttf'); font-weight: 200 800; }
+@font-face { font-family: 'Caveat'; src: url('fonts/Caveat.ttf'); font-weight: 400 700; }
+@font-face { font-family: 'InterV'; src: url('fonts/Inter.ttf'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; } /* размер переопределяется из PLAN.width/height */
+#stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+#cam { transform-origin: 50% 45%; will-change: transform, filter; }
+#base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#tint { mix-blend-mode: soft-light; }
+#vig { background: radial-gradient(ellipse 75% 60% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+#grain { opacity: .06; mix-blend-mode: overlay; }
+
+/* ---------- субтитры ---------- */
+#caps { display: flex; align-items: center; justify-content: center; }
+.cap { position: absolute; left: 60px; right: 60px; text-align: center; transform: translateY(-50%); }
+.cap .ln { display: block; white-space: nowrap; will-change: transform, filter, opacity; }
+/* neon: как ref3 — широкий жирный гротеск, строчные, плотный трекинг, акцент неон + свечение */
+.neon .ln { font-family: 'Manrope'; font-weight: 800; letter-spacing: -0.045em; line-height: .92; color: #fff;
+  text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.neon .ln.s { font-size: 58px; font-weight: 600; letter-spacing: -0.03em; }
+.neon .ln.l { font-size: 96px; }
+.neon .ln.a { color: var(--accent); text-shadow: 0 0 22px var(--accent-glow), 0 0 60px var(--accent-glow), 0 2px 10px rgba(0,0,0,.3); }
+/* bold: как ref2 — узкий жирный капс, заливка белый→серый, акцент бирюза, рукописное слово поверх */
+.bold .ln { font-family: 'Oswald'; font-weight: 700; text-transform: uppercase; letter-spacing: -0.01em; line-height: .95;
+  font-size: 150px; background: linear-gradient(180deg, #ffffff 0%, #e9eef0 45%, #9aa6ab 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
+.bold .ln.s { font-size: 96px; }
+.bold .ln.a { background: linear-gradient(180deg, var(--accent) 0%, var(--accent2) 100%); -webkit-background-clip: text; background-clip: text; }
+.bold .script { position: absolute; left: 0; right: 0; top: 50%; font-family: 'Caveat'; font-weight: 700; font-size: 74px;
+  color: var(--accent); transform: translateY(-50%) rotate(-5deg); text-shadow: 0 0 16px rgba(0,0,0,.35); white-space: nowrap; }
+/* clean: как ref4 — аккуратный UI-шрифт, заголовок сверху, для моушн-дизайна и скринкастов */
+.clean .ln { font-family: 'InterV'; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; color: #fff; font-size: 66px; }
+.clean .ln.a { color: var(--accent); }
+.clean.light .ln { color: #15181d; }
+
+/* ---------- элементы ---------- */
+.el { position: absolute; will-change: transform, filter, opacity; }
+.glass { border-radius: 34px; border: 2px solid rgba(255,255,255,.38); background: rgba(255,255,255,.08);
+  box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; backdrop-filter: blur(14px); }
+.glass img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.glass .shine { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 38%); }
+.card { padding: 34px 40px; text-align: center; color: #fff; font-family: 'Manrope'; }
+.card .v { font-weight: 800; font-size: 110px; letter-spacing: -0.04em; line-height: 1; }
+.card .u { font-weight: 600; font-size: 40px; opacity: .85; margin-top: 8px; }
+.counter { font-family: 'Manrope'; font-weight: 800; color: #fff; text-align: center; letter-spacing: -0.04em; }
+.counter .v { font-size: 190px; line-height: 1; }
+.counter .lb { font-size: 50px; font-weight: 600; opacity: .85; letter-spacing: -0.02em; }
+.cut { position: absolute; inset: 0; overflow: hidden; }
+.cut .t { position: absolute; left: 70px; right: 70px; top: 230px; text-align: center; font-family: 'InterV'; font-weight: 600; font-size: 70px; letter-spacing: -0.02em; line-height: 1.1; }
+.cut .k { position: absolute; left: 70px; right: 70px; top: 160px; text-align: center; font-family: 'InterV'; font-weight: 500; font-size: 40px; opacity: .6; }
+.cut .im { position: absolute; left: 50%; top: 50%; border-radius: 30px; overflow: hidden; box-shadow: 0 50px 120px rgba(0,0,0,.35); }
+.cut .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cut .n { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-family: 'Manrope'; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+.cut .glow { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; border-radius: 50%; filter: blur(120px); transform: translate(-50%,-50%); opacity: .55; }
+.phone { width: 560px; height: 1180px; border-radius: 78px; padding: 16px; background: #0b0b0d; }
+.phone .scr { width: 100%; height: 100%; border-radius: 64px; overflow: hidden; position: relative; }
+.phone .scr img { width: 100%; height: 100%; object-fit: cover; }
+.notif { left: 40px; right: 40px; top: 120px; height: 150px; border-radius: 42px; background: rgba(40,40,46,.62); backdrop-filter: blur(24px);
+  display: flex; align-items: center; gap: 26px; padding: 0 34px; color: #fff; font-family: 'InterV'; }
+.notif .ic { width: 84px; height: 84px; border-radius: 20px; flex: none; background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5); overflow: hidden; }
+.notif .ic img { width: 100%; height: 100%; object-fit: cover; }
+.notif .tt { font-weight: 600; font-size: 36px; } .notif .tx { font-size: 34px; opacity: .85; margin-top: 4px; }
+.notif .tm { position: absolute; right: 40px; top: 30px; font-size: 28px; opacity: .55; }
+.end { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'InterV'; color: #fff; }
+.end .av { width: 230px; height: 230px; border-radius: 50%; overflow: hidden; border: 4px solid rgba(255,255,255,.2); }
+.end .av img { width: 100%; height: 100%; object-fit: cover; }
+.end .nm { font-size: 64px; font-weight: 600; margin-top: 40px; letter-spacing: -0.02em; }
+.end .hd { font-size: 38px; opacity: .5; margin-top: 10px; }
+.title { left: 40px; right: 40px; text-align: center; font-family: 'Manrope'; font-weight: 800; font-size: 110px; letter-spacing: -0.03em; text-transform: uppercase;
+  color: rgba(255,255,255,.92); -webkit-text-stroke: 2px rgba(255,255,255,.7); text-shadow: 0 0 30px rgba(255,255,255,.55), 0 0 80px rgba(255,255,255,.25); }
+.chip { padding: 18px 38px; border-radius: 999px; font-family: 'Manrope'; font-weight: 800; font-size: 56px; letter-spacing: -0.03em; color: #fff; white-space: nowrap;
+  background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.chip.a { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow), 0 20px 50px rgba(0,0,0,.4); }
+.bar { position: absolute; left: 0; right: 0; background: #000; }
+.bandtx { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-family: 'Manrope'; font-weight: 600; font-size: 54px; letter-spacing: -0.03em; }
+</style></head>
+<body><div id="stage">
+  <div id="cam" class="layer"><img id="base" alt=""></div>
+  <div id="tint" class="layer"></div>
+  <div id="vig" class="layer"></div>
+  <div id="back" class="layer"></div>
+  <div id="caps" class="layer"></div>
+  <div id="front" class="layer"></div>
+  <div id="full" class="layer"></div>
+  <canvas id="grain" class="layer"></canvas>
+  <div id="flash" class="layer" style="opacity:0;background:#fff"></div>
+</div>
+<script src="plan.js"></script>
+<script>
+// ======================= утилиты =======================
+const P = window.PLAN, FPS = P.fps || 30, DUR = P.duration;
+const W = P.width || 1080, H = P.height || 1920;   // 1080x1920 вертикаль по умолчанию, 1920x1080 — горизонталь
+document.documentElement.style.width = document.body.style.width = W + 'px';
+document.documentElement.style.height = document.body.style.height = H + 'px';
+window.DURATION = DUR;
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = (k) => 1 - Math.pow(1 - cl(k), 3);              // ease-out cubic
+const eio = (k) => (k = cl(k), k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const back = (k) => { k = cl(k); const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// стандартный вход/выход «из размытия» — главный приём референсов
+function inout(t, t0, t1, din = .32, dout = .22) {
+  const a = cl((t - t0) / din), b = cl((t1 - t) / dout);
+  return { a, b, k: Math.min(eo(a), eo(b)), vis: t >= t0 - .001 && t <= t1 + .001 };
+}
+function blurIn(node, io, { dy = 70, s0 = .9, blur = 16, extra = '' } = {}) {
+  node.style.opacity = io.vis ? io.k : 0;
+  node.style.filter = `blur(${(1 - io.k) * blur}px)`;
+  node.style.transform = `${extra} translateY(${(1 - io.k) * dy}px) scale(${lerp(s0, 1, io.k)})`;
+}
+
+// ======================= стиль =======================
+const ST = Object.assign({ caption: 'neon', accent: '#2BFF9A', accent2: '#12c6a0', capY: .56,
+  grade: { contrast: 1.08, saturate: 1.08, brightness: .98 }, tint: 'rgba(0,255,190,.10)', vignette: .55, grain: true }, P.style || {});
+const root = document.documentElement.style;
+root.setProperty('--accent', ST.accent); root.setProperty('--accent2', ST.accent2);
+root.setProperty('--accent-glow', ST.accent + '99');
+document.getElementById('tint').style.background = ST.tint || 'transparent';
+document.getElementById('vig').style.opacity = ST.vignette;
+const base = document.getElementById('base');
+const g = ST.grade; base.style.filter = `contrast(${g.contrast}) saturate(${g.saturate}) brightness(${g.brightness})`;
+if (!ST.grain) document.getElementById('grain').style.display = 'none';
+
+// ======================= камера =======================
+// cutZoom: на каждой склейке чередуем кадрирование — прячет jump-cut (как в ref2/ref3)
+const CUTS = [0, ...(P.cuts || [])];
+const segAt = (t) => { let i = 0; while (i + 1 < CUTS.length && CUTS[i + 1] <= t) i++; return i; };
+const cutZoom = P.camera?.cutZoom ?? [1.0, 1.09];
+const keys = (P.camera?.keys || []).slice().sort((a, b) => a.t - b.t);
+function keyAt(t) { // плавные ключи зума/сдвига поверх cutZoom
+  if (!keys.length) return { z: 1, x: 0, y: 0 };
+  if (t <= keys[0].t) return { z: keys[0].z ?? 1, x: keys[0].x ?? 0, y: keys[0].y ?? 0 };
+  for (let i = 0; i + 1 < keys.length; i++) if (t < keys[i + 1].t) {
+    const a = keys[i], b = keys[i + 1], k = eio((t - a.t) / (b.t - a.t));
+    return { z: lerp(a.z ?? 1, b.z ?? 1, k), x: lerp(a.x ?? 0, b.x ?? 0, k), y: lerp(a.y ?? 0, b.y ?? 0, k) };
+  }
+  const l = keys[keys.length - 1]; return { z: l.z ?? 1, x: l.x ?? 0, y: l.y ?? 0 };
+}
+const punches = P.camera?.punches || []; // {t, z:1.25, d:.35} — резкий наезд, который «отпускает»
+const shakes = P.camera?.shakes || [];   // {t, d:.4, a:14}
+function camAt(t) {
+  const si = segAt(t), z0 = cutZoom[si % cutZoom.length];
+  const segT = t - CUTS[si];
+  const push = 1 + Math.min(segT, 6) * (P.camera?.push ?? .006);      // медленный наезд внутри куска
+  const kk = keyAt(t);
+  let pz = 1; for (const p of punches) if (t >= p.t && t < p.t + (p.d ?? .35)) pz *= lerp(p.z ?? 1.22, 1, eo((t - p.t) / (p.d ?? .35)));
+  let sx = 0, sy = 0, rot = 0; for (const s of shakes) if (t >= s.t && t < s.t + (s.d ?? .4)) {
+    const k = 1 - (t - s.t) / (s.d ?? .4), A = (s.a ?? 14) * k * k;
+    sx += Math.sin(t * 91) * A; sy += Math.cos(t * 77) * A; rot += Math.sin(t * 53) * A * .05; }
+  const dx = Math.sin(t * .7) * 5, dy = Math.cos(t * .5) * 4;       // «живая» камера
+  return { z: z0 * push * kk.z * pz, x: kk.x + sx + dx, y: kk.y + sy + dy, rot };
+}
+
+// ======================= субтитры =======================
+const capsEl = document.getElementById('caps');
+const CAPS = (P.captions || []).map((c) => {
+  const n = $(`<div class="cap ${c.style || ST.caption}"></div>`);
+  n.style.top = ((c.y ?? ST.capY) * H) + 'px';
+  const cw = c.w ?? ST.capW ?? (W - 120), cx = (c.x ?? ST.capX ?? .5) * W;   // ширина и центр блока субтитров
+  n.style.left = (cx - cw / 2) + 'px'; n.style.right = 'auto'; n.style.width = cw + 'px';
+  (c.lines || [{ text: c.text, big: true }]).forEach(l => {
+    const ln = $(`<span class="ln ${l.big === false ? 's' : 'l'} ${l.accent ? 'a' : ''}">${esc(l.text)}</span>`);
+    if (l.size) ln.style.fontSize = l.size + 'px';
+    n.appendChild(ln);
+  });
+  if (c.script) n.appendChild($(`<span class="script">${esc(c.script)}</span>`));
+  capsEl.appendChild(n); return { c, n };
+});
+function fitCaps() { // строка не шире кадра: ужимаем шрифт
+  for (const { n } of CAPS) for (const ln of n.querySelectorAll('.ln')) {
+    const max = ln.parentElement.clientWidth || (W - 120); const w = ln.scrollWidth;
+    if (w > max) ln.style.fontSize = (parseFloat(getComputedStyle(ln).fontSize) * max / w) + 'px';
+  }
+}
+function drawCaps(t) {
+  for (const { c, n } of CAPS) {
+    const vis = t >= c.t0 && t < c.t1;
+    n.style.display = vis ? 'block' : 'none'; if (!vis) continue;
+    const sty = c.style || ST.caption;
+    n.querySelectorAll('.ln,.script').forEach((ln, i) => {
+      const k = cl((t - c.t0 - i * .06) / (sty === 'bold' ? .2 : .14));
+      const e = eo(k);
+      const s = sty === 'bold' ? lerp(1.45, 1, e) : sty === 'neon' ? lerp(1.18, 1, e) : 1;
+      const dy = sty === 'clean' ? (1 - e) * 24 : 0;
+      ln.style.opacity = e; ln.style.filter = `blur(${(1 - e) * (sty === 'bold' ? 18 : 10)}px)`;
+      const rot = ln.classList.contains('script') ? 'translateY(-50%) rotate(-5deg) ' : '';
+      ln.style.transform = `${rot}translateY(${dy}px) scale(${s})`;
+    });
+  }
+}
+
+// ======================= элементы =======================
+const L = { back: document.getElementById('back'), front: document.getElementById('front'), full: document.getElementById('full') };
+const EL = [];
+const add = (spec, node, layer = 'front') => { node.classList.add('el'); L[spec.layer || layer].appendChild(node); EL.push({ spec, node }); return node; };
+const B = {}; const U = {};
+
+// cards — веер/дуга стеклянных карточек со скринами, медленно вращается в 3D вокруг героя (ref1, ref2)
+B.cards = (s) => { const n = $(`<div style="position:absolute;inset:0;perspective:1600px"></div>`);
+  s._c = (s.images || []).map((src, i) => { const c = $(`<div class="glass" style="position:absolute;width:${s.w || 300}px;height:${s.h || 520}px"><img src="${src}"><div class="shine"></div></div>`); n.appendChild(c); return c; });
+  return add(s, n, s.layer || 'back'); };
+U.cards = (s, n, t) => { const N = s._c.length, cy = (s.y ?? .3) * H, R = s.r ?? 470, cx0 = (s.x ?? .5) * W;
+  s._c.forEach((c, i) => { const io = inout(t, s.t0 + i * .06, s.t1, .45, .3);
+    const span = s.span ?? 150, ang = (N > 1 ? -span / 2 + span * i / (N - 1) : 0) + (t - s.t0) * (s.spin ?? 7);
+    const rad = ang * Math.PI / 180, x = cx0 + Math.sin(rad) * R - (s.w || 300) / 2, z = Math.cos(rad) * R - R;
+    c.style.left = x + 'px'; c.style.top = (cy - (s.h || 520) / 2) + 'px';
+    c.style.opacity = io.vis ? io.k * cl(.35 + Math.cos(rad) * .75) : 0;
+    c.style.filter = `blur(${(1 - io.k) * 18 + Math.max(0, -z / R) * 4}px)`;
+    c.style.transform = `translate3d(0,${(1 - io.k) * 260}px,${z}px) rotateY(${ang * .8}deg)`; }); };
+
+// card — одна стеклянная плашка с цифрой/текстом (ценник «20 000», «4 000 000 сом»)
+B.card = (s) => add(s, $(`<div class="glass card" style="width:${s.w || 560}px"><div class="shine"></div>${s.image ? `<img src="${s.image}" style="height:${s.ih || 300}px;border-radius:18px;margin-bottom:18px">` : ''}<div class="v">${esc(s.text)}</div>${s.sub ? `<div class="u">${esc(s.sub)}</div>` : ''}</div>`));
+U.card = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
+  n.style.left = ((s.x ?? .5) * W - (s.w || 560) / 2) + 'px'; n.style.top = ((s.y ?? .62) * H) + 'px';
+  const fl = Math.sin((t - s.t0) * 1.6) * 10;
+  blurIn(n, io, { dy: 160, s0: .7, extra: `perspective(1200px) rotateX(${(1 - io.k) * 40}deg) rotateZ(${(s.rot ?? -6) + Math.sin(t) * 1.5}deg) translateY(${fl}px)` }); };
+
+// counter — бегущее число («0 → 5 000 ₽»)
+B.counter = (s) => add(s, $(`<div class="counter" style="left:0;right:0"><div class="v"></div>${s.label ? `<div class="lb">${esc(s.label)}</div>` : ''}</div>`));
+const fmt = (v) => Math.round(v).toLocaleString('ru-RU').replace(/ /g, ' ');
+U.counter = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.top = ((s.y ?? .3) * H) + 'px';
+  const k = eo((t - s.t0) / (s.d ?? 1.2)); n.querySelector('.v').textContent = (s.prefix || '') + fmt(lerp(s.from ?? 0, s.to, k)) + (s.suffix || '');
+  n.querySelector('.v').style.color = s.color || '#fff'; if (s.glow) n.querySelector('.v').style.textShadow = `0 0 40px ${s.glow}`;
+  blurIn(n, io, { dy: 60, s0: .85 }); };
+
+// cutaway — полноэкранная вставка-объяснялка (ref3 белый фон + постер/хлопушка, ref2 «небо» с годами, ref4 тёмный UI)
+const BG = { white: '#f4f5f7', dark: '#07080c', navy: 'radial-gradient(120% 80% at 50% 40%, #0d1a3a 0%, #05070d 70%)',
+  sky: 'linear-gradient(180deg,#2bb8c9 0%,#7fd6e0 60%,#d9f3f5 100%)', teal: 'radial-gradient(100% 70% at 50% 40%, #1f9fa6 0%, #0b4f57 100%)' };
+B.cutaway = (s) => { const dark = !['white', 'sky'].includes(s.bg);
+  const n = $(`<div class="cut" style="background:${BG[s.bg] || s.bg || BG.dark};color:${dark ? '#fff' : '#111'}">
+    ${s.glowColor ? `<div class="glow" style="background:${s.glowColor}"></div>` : ''}
+    ${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ''}${s.title ? `<div class="t">${esc(s.title)}</div>` : ''}
+    ${s.image ? `<div class="im" style="width:${s.iw || 640}px;height:${s.ih || 860}px"><img src="${s.image}"></div>` : ''}
+    ${s.number ? `<div class="n" style="font-size:${s.ns || 240}px;color:${s.numberColor || 'inherit'}">${esc(s.number)}</div>` : ''}
+    ${s.sub ? `<div class="k" style="top:auto;bottom:300px;font-size:52px;opacity:.85">${esc(s.sub)}</div>` : ''}</div>`);
+  return add(s, n, 'full'); };
+U.cutaway = (s, n, t) => { const a = cl((t - s.t0) / .28), b = cl((s.t1 - t) / .22), vis = t >= s.t0 && t <= s.t1;
+  n.style.display = vis ? 'block' : 'none'; if (!vis) return;
+  const x = (1 - eo(a)) * W - (1 - eo(b)) * W; // вход справа, выход влево — «хлыст»
+  n.style.transform = `translateX(${x}px)`; n.style.filter = `blur(${(1 - Math.min(eo(a), eo(b))) * 22}px)`;
+  const lt = t - s.t0, im = n.querySelector('.im'), nu = n.querySelector('.n'), tt = n.querySelector('.t');
+  if (im) { const k = back((lt - .1) / .5); im.style.transform = `translate(-50%,-46%) scale(${lerp(.6, 1, k) * (1 + lt * .015)}) rotate(${(s.rot ?? 0) * (1 - eo(lt / .6))}deg)`; im.style.opacity = cl(k * 1.5); }
+  if (nu) { const k = eo((lt - .15) / .4); nu.style.transform = `translateY(-50%) scale(${lerp(1.4, 1, k)})`; nu.style.opacity = k; nu.style.filter = `blur(${(1 - k) * 14}px)`; }
+  if (tt) { const k = eo((lt - .05) / .35); tt.style.opacity = k; tt.style.transform = `translateY(${(1 - k) * 30}px)`; tt.style.filter = `blur(${(1 - k) * 8}px)`; } };
+
+// phone — светящийся телефон со скрином (ref3)
+B.phone = (s) => { const n = $(`<div style="position:absolute;inset:0;background:${s.bg === false ? 'transparent' : '#000'}">
+   <div class="el phone" style="left:${(W - 560) / 2}px;top:${(H - 1180) / 2}px;box-shadow:0 0 90px ${s.glow || '#ff2d6f'}aa, 0 0 0 3px ${s.glow || '#ff2d6f'}66"><div class="scr"><img src="${s.image}"></div></div></div>`);
+  return add(s, n, 'full'); };
+U.phone = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.display = io.vis ? 'block' : 'none';
+  n.style.opacity = Math.min(1, io.k * 1.4); const ph = n.querySelector('.phone');
+  ph.style.transform = `scale(${lerp(.8, 1, io.k) * (1 + (t - s.t0) * .012)})`; ph.style.filter = `blur(${(1 - io.k) * 16}px)`; };
+
+// band — кадр «сжимается» в полосу, сверху/снизу чёрное, маленькое слово (ref3 «незаметно… ролик»)
+B.band = (s) => { const n = $(`<div style="position:absolute;inset:0"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div class="bandtx"></div></div>`);
+  return add(s, n, 'full'); };
+U.band = (s, n, t) => { const io = inout(t, s.t0, s.t1, .25, .2); n.style.display = io.vis ? 'block' : 'none';
+  const h = (s.h ?? .26) * H * io.k; const [tb, bb] = n.querySelectorAll('.bar');
+  tb.style.height = h + 'px'; bb.style.height = h * (s.asym ?? 1.25) + 'px';
+  const tx = n.querySelector('.bandtx'); tx.textContent = s.text || ''; tx.style.top = (H - h * (s.asym ?? 1.25) + Math.min(60, h * .2)) + 'px'; tx.style.opacity = io.k; };
+
+// notif — iOS-уведомление сверху (ref1)
+B.notif = (s) => add(s, $(`<div class="notif"><div class="ic">${s.icon ? `<img src="${s.icon}">` : ''}</div><div><div class="tt">${esc(s.title)}</div><div class="tx">${esc(s.text)}</div></div><div class="tm">${esc(s.time || 'сейчас')}</div></div>`));
+U.notif = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .25); n.style.opacity = io.vis ? io.k : 0;
+  n.style.transform = `translateY(${(1 - back(io.a)) * -260 * (io.b < 1 ? 0 : 1) - (1 - eo(io.b)) * 260}px)`; };
+
+// title — хромированный/светящийся заголовок-хук (ref1 «ТВОИ РАБОТЫ?»)
+B.title = (s) => add(s, $(`<div class="title">${esc(s.text)}</div>`));
+U.title = (s, n, t) => { const io = inout(t, s.t0, s.t1, .5, .3); n.style.top = ((s.y ?? .66) * H) + 'px'; if (s.size) n.style.fontSize = s.size + 'px';
+  blurIn(n, io, { dy: 0, s0: 1.25, blur: 24 }); n.style.letterSpacing = lerp(.25, -.03, io.k) + 'em'; };
+
+// image — свободный стикер/скрин в стеклянной рамке
+B.image = (s) => add(s, $(`<div class="${s.glass === false ? '' : 'glass'}" style="width:${s.w || 600}px;height:${s.h || 400}px;${s.glass === false ? '' : ''}"><img src="${s.src}" style="width:100%;height:100%;object-fit:${s.fit || 'cover'}">${s.glass === false ? '' : '<div class="shine"></div>'}</div>`));
+U.image = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
+  n.style.left = ((s.x ?? .5) * W - (s.w || 600) / 2) + 'px'; n.style.top = ((s.y ?? .3) * H - (s.h || 400) / 2) + 'px';
+  blurIn(n, io, { dy: 120, s0: .8, extra: `perspective(1200px) rotateY(${(s.ry ?? 0) + Math.sin(t * .8) * 3}deg) rotateZ(${s.rot ?? 0}deg)` }); };
+
+// chip — стеклянный ярлык-слово (тихий / громкий, настроение / желание): ярлыки, которые «вешают» на героя
+B.chip = (s) => add(s, $(`<div class="chip ${s.accent ? 'a' : ''}">${esc(s.text)}</div>`));
+U.chip = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .22);
+  const w = n.offsetWidth; n.style.left = Math.max(30, Math.min(W - 30 - w, (s.x ?? .5) * W - w / 2)) + 'px'; n.style.top = ((s.y ?? .3) * H) + 'px';
+  const fl = Math.sin((t - s.t0) * 1.7 + (s.x ?? 0) * 9) * 8;
+  blurIn(n, io, { dy: 90, s0: .6, extra: `translateY(${fl}px) rotate(${(s.rot ?? 0) * io.k}deg)` }); };
+
+// endcard — аватар + имя + ник на чёрном (ref1 финал)
+B.endcard = (s) => add(s, $(`<div class="end"><div class="av"><img src="${s.avatar}"></div><div class="nm">${esc(s.name)}</div><div class="hd">${esc(s.handle)}</div></div>`), 'full');
+U.endcard = (s, n, t) => { const io = inout(t, s.t0, s.t1 + 1, .5, .01); n.style.display = io.vis ? 'flex' : 'none';
+  n.style.opacity = eo(io.a); const av = n.querySelector('.av'); av.style.transform = `scale(${lerp(.7, 1, back(io.a))})`;
+  n.querySelectorAll('.nm,.hd').forEach((x, i) => { const k = eo((t - s.t0 - .15 - i * .08) / .4); x.style.opacity = k; x.style.transform = `translateY(${(1 - k) * 20}px)`; x.style.filter = `blur(${(1 - k) * 6}px)`; }); };
+
+// flash / whip — переходы (обрабатываются в renderAt)
+B.flash = (s) => null; B.whip = (s) => null;
+
+for (const s of (P.elements || [])) { const b = B[s.type]; if (!b) { console.error('unknown element', s.type); continue; } if (s.t1 == null && s.t0 != null) s.t1 = s.t0 + 2; b(s); }
+const FLASH = (P.elements || []).filter(s => s.type === 'flash'), WHIP = (P.elements || []).filter(s => s.type === 'whip');
+
+// ======================= зерно =======================
+const gctx = document.getElementById('grain').getContext('2d');
+const gcv = document.getElementById('grain'); gcv.width = W / 2; gcv.height = H / 2;
+const gimg = gctx.createImageData(W / 2, H / 2);
+function grain(t) { let s = (Math.floor(t * FPS) * 9301 + 49297) % 233280;
+  for (let i = 0; i < gimg.data.length; i += 4) { s = (s * 9301 + 49297) % 233280; const v = s / 233280 * 255; gimg.data[i] = gimg.data[i + 1] = gimg.data[i + 2] = v; gimg.data[i + 3] = 255; }
+  gctx.putImageData(gimg, 0, 0); }
+
+// ======================= кадр =======================
+const cam = document.getElementById('cam'), flashEl = document.getElementById('flash');
+window.setFrame = (src) => new Promise(r => { if (!src) return r(); base.onload = r; base.onerror = r; base.src = src; });
+window.renderAt = (t) => {
+  const c = camAt(t);
+  let wb = 0, wx = 0; for (const w of WHIP) { const k = (t - w.t) / (w.d ?? .22); if (k > -1 && k < 1) { const e = 1 - Math.abs(k); wb += e * e * 40; wx += Math.sign(k) * e * e * -260; } }
+  cam.style.transform = `translate(${c.x + wx}px,${c.y}px) scale(${c.z}) rotate(${c.rot}deg)`;
+  cam.style.filter = wb > .5 ? `blur(${wb}px)` : 'none';
+  let fl = 0; for (const f of FLASH) { const k = (t - f.t) / (f.d ?? .25); if (k >= 0 && k < 1) fl = Math.max(fl, (1 - k) * (f.a ?? .9)); }
+  flashEl.style.opacity = fl; flashEl.style.background = FLASH[0]?.color || '#fff';
+  drawCaps(t);
+  for (const { spec, node } of EL) { const u = U[spec.type]; if (!u) continue;
+    const near = t >= spec.t0 - .05 && t <= spec.t1 + .6;
+    node.style.visibility = near ? 'visible' : 'hidden'; if (near) u(spec, node, t); }
+  if (ST.grain) grain(t);
+};
+// звуки: что и когда (берётся рендером для sfx.cjs)
+window.getSfx = () => { const ev = [];
+  for (const s of (P.elements || [])) { const t0 = s.t0 ?? s.t;
+    if (s.type === 'cards') { ev.push({ t: t0 - .05, k: 'whoosh' }); (s.images || []).forEach((_, i) => ev.push({ t: t0 + .2 + i * .06, k: 'pop' })); }
+    if (s.type === 'card' || s.type === 'image' || s.type === 'chip') ev.push({ t: t0, k: 'pop' });
+    if (s.type === 'counter') { for (let x = 0; x < (s.d ?? 1.2); x += .08) ev.push({ t: t0 + x, k: 'tick' }); ev.push({ t: t0 + (s.d ?? 1.2), k: 'coin' }); }
+    if (s.type === 'cutaway') { ev.push({ t: t0 - .08, k: 'whoosh' }); ev.push({ t: s.t1 - .12, k: 'whoosh' }); }
+    if (s.type === 'phone' || s.type === 'band' || s.type === 'whip') ev.push({ t: t0 - .08, k: 'whoosh' });
+    if (s.type === 'flash' || s.type === 'title') ev.push({ t: t0, k: 'hit' });
+    if (s.type === 'notif') ev.push({ t: t0 + .1, k: 'ding' });
+    if (s.type === 'endcard') ev.push({ t: t0 + .1, k: 'success' }); }
+  for (const p of (P.camera?.punches || [])) if (p.sfx !== false) ev.push({ t: p.t, k: p.sfx || 'hit' });
+  for (const c of (P.captions || [])) if (c.sfx) ev.push({ t: c.t0, k: c.sfx });
+  return ev.concat(P.sfx || []).filter(e => e.t >= 0).sort((a, b) => a.t - b.t); };
+
+(async () => {
+  await document.fonts.ready; fitCaps();
+  const imgs = [...document.querySelectorAll('img')].filter(i => i.src && i.id !== 'base');
+  await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  renderAt(0); window.READY = true;
+})();
+</script></body></html>

@@ -9,6 +9,7 @@ plan = json.load(open(P / 'plan.json'))
 edl_p = P / 'work' / 'edl.json'
 if edl_p.exists():
     edl = json.load(open(edl_p)); plan['duration'] = edl['duration']; plan['cuts'] = edl['cuts']
+    plan.setdefault('width', edl.get('width', 1080)); plan.setdefault('height', edl.get('height', 1920))
 if a.duration: plan['duration'] = a.duration
 if 'duration' not in plan: sys.exit('нет duration: нет work/edl.json и не задан --duration')
 plan.setdefault('fps', 30)

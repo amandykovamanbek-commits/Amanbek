@@ -16,7 +16,7 @@ ap.add_argument('--remove', default='')
 ap.add_argument('--keep-all', action='store_true')
 ap.add_argument('--crop-x', type=float, default=0.5)
 ap.add_argument('--fps', type=int, default=30)
-ap.add_argument('--W', type=int, default=1080); ap.add_argument('--H', type=int, default=1920)
+ap.add_argument('--W', type=int, default=1080); ap.add_argument('--H', type=int, default=1920)  # горизонталь: --W 1920 --H 1080
 a = ap.parse_args()
 work = pathlib.Path(a.work); work.mkdir(parents=True, exist_ok=True)
 
@@ -65,7 +65,7 @@ for w in words:
     if s is not None and e is not None and e >= s: wc.append({**w, 's': s, 'e': e})
 json.dump(wc, open(work / 'words_cut.json', 'w'), ensure_ascii=False, indent=0)
 cuts = [e['out_in'] for e in edl[1:]]
-json.dump({'src': str(pathlib.Path(a.src).resolve()), 'duration': round(total, 3), 'segments': edl, 'cuts': cuts},
+json.dump({'src': str(pathlib.Path(a.src).resolve()), 'width': a.W, 'height': a.H, 'duration': round(total, 3), 'segments': edl, 'cuts': cuts},
           open(work / 'edl.json', 'w'), ensure_ascii=False, indent=1)
 
 # рендер: trim+concat, кроп в 9:16 (cover), мягкие аудио-фейды 10 мс от щелчков

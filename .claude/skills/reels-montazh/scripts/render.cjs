@@ -36,6 +36,8 @@ function frameStream(t0, fps) {
   page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
   await page.goto('file://' + path.join(P, 'index.html'));
   await page.waitForFunction(() => window.READY === true, null, { timeout: 60000 });
+  const dims = await page.evaluate(() => [window.PLAN.width || 1080, window.PLAN.height || 1920]);
+  await page.setViewportSize({ width: dims[0], height: dims[1] });
   const duration = await page.evaluate(() => window.DURATION);
   const fps = await page.evaluate(() => window.PLAN.fps || 30);
 

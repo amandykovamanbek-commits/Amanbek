@@ -6,7 +6,7 @@
 @font-face { font-family: 'Caveat'; src: url('fonts/Caveat.ttf'); font-weight: 400 700; }
 @font-face { font-family: 'InterV'; src: url('fonts/Inter.ttf'); font-weight: 100 900; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; } /* размер переопределяется из PLAN.width/height */
 #stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
 #cam { transform-origin: 50% 45%; will-change: transform, filter; }
@@ -88,13 +88,16 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
   <div id="caps" class="layer"></div>
   <div id="front" class="layer"></div>
   <div id="full" class="layer"></div>
-  <canvas id="grain" class="layer" width="540" height="960"></canvas>
+  <canvas id="grain" class="layer"></canvas>
   <div id="flash" class="layer" style="opacity:0;background:#fff"></div>
 </div>
 <script src="plan.js"></script>
 <script>
 // ======================= утилиты =======================
 const P = window.PLAN, FPS = P.fps || 30, DUR = P.duration;
+const W = P.width || 1080, H = P.height || 1920;   // 1080x1920 вертикаль по умолчанию, 1920x1080 — горизонталь
+document.documentElement.style.width = document.body.style.width = W + 'px';
+document.documentElement.style.height = document.body.style.height = H + 'px';
 window.DURATION = DUR;
 const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -160,7 +163,9 @@ function camAt(t) {
 const capsEl = document.getElementById('caps');
 const CAPS = (P.captions || []).map((c) => {
   const n = $(`<div class="cap ${c.style || ST.caption}"></div>`);
-  n.style.top = ((c.y ?? ST.capY) * 1920) + 'px';
+  n.style.top = ((c.y ?? ST.capY) * H) + 'px';
+  const cw = c.w ?? ST.capW ?? (W - 120), cx = (c.x ?? ST.capX ?? .5) * W;   // ширина и центр блока субтитров
+  n.style.left = (cx - cw / 2) + 'px'; n.style.right = 'auto'; n.style.width = cw + 'px';
   (c.lines || [{ text: c.text, big: true }]).forEach(l => {
     const ln = $(`<span class="ln ${l.big === false ? 's' : 'l'} ${l.accent ? 'a' : ''}">${esc(l.text)}</span>`);
     if (l.size) ln.style.fontSize = l.size + 'px';
@@ -171,7 +176,7 @@ const CAPS = (P.captions || []).map((c) => {
 });
 function fitCaps() { // строка не шире кадра: ужимаем шрифт
   for (const { n } of CAPS) for (const ln of n.querySelectorAll('.ln')) {
-    const max = 960; const w = ln.scrollWidth;
+    const max = ln.parentElement.clientWidth || (W - 120); const w = ln.scrollWidth;
     if (w > max) ln.style.fontSize = (parseFloat(getComputedStyle(ln).fontSize) * max / w) + 'px';
   }
 }
@@ -202,10 +207,10 @@ const B = {}; const U = {};
 B.cards = (s) => { const n = $(`<div style="position:absolute;inset:0;perspective:1600px"></div>`);
   s._c = (s.images || []).map((src, i) => { const c = $(`<div class="glass" style="position:absolute;width:${s.w || 300}px;height:${s.h || 520}px"><img src="${src}"><div class="shine"></div></div>`); n.appendChild(c); return c; });
   return add(s, n, s.layer || 'back'); };
-U.cards = (s, n, t) => { const N = s._c.length, cy = (s.y ?? .3) * 1920, R = s.r ?? 470;
+U.cards = (s, n, t) => { const N = s._c.length, cy = (s.y ?? .3) * H, R = s.r ?? 470, cx0 = (s.x ?? .5) * W;
   s._c.forEach((c, i) => { const io = inout(t, s.t0 + i * .06, s.t1, .45, .3);
     const span = s.span ?? 150, ang = (N > 1 ? -span / 2 + span * i / (N - 1) : 0) + (t - s.t0) * (s.spin ?? 7);
-    const rad = ang * Math.PI / 180, x = 540 + Math.sin(rad) * R - (s.w || 300) / 2, z = Math.cos(rad) * R - R;
+    const rad = ang * Math.PI / 180, x = cx0 + Math.sin(rad) * R - (s.w || 300) / 2, z = Math.cos(rad) * R - R;
     c.style.left = x + 'px'; c.style.top = (cy - (s.h || 520) / 2) + 'px';
     c.style.opacity = io.vis ? io.k * cl(.35 + Math.cos(rad) * .75) : 0;
     c.style.filter = `blur(${(1 - io.k) * 18 + Math.max(0, -z / R) * 4}px)`;
@@ -214,14 +219,14 @@ U.cards = (s, n, t) => { const N = s._c.length, cy = (s.y ?? .3) * 1920, R = s.r
 // card — одна стеклянная плашка с цифрой/текстом (ценник «20 000», «4 000 000 сом»)
 B.card = (s) => add(s, $(`<div class="glass card" style="width:${s.w || 560}px"><div class="shine"></div>${s.image ? `<img src="${s.image}" style="height:${s.ih || 300}px;border-radius:18px;margin-bottom:18px">` : ''}<div class="v">${esc(s.text)}</div>${s.sub ? `<div class="u">${esc(s.sub)}</div>` : ''}</div>`));
 U.card = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
-  n.style.left = ((s.x ?? .5) * 1080 - (s.w || 560) / 2) + 'px'; n.style.top = ((s.y ?? .62) * 1920) + 'px';
+  n.style.left = ((s.x ?? .5) * W - (s.w || 560) / 2) + 'px'; n.style.top = ((s.y ?? .62) * H) + 'px';
   const fl = Math.sin((t - s.t0) * 1.6) * 10;
   blurIn(n, io, { dy: 160, s0: .7, extra: `perspective(1200px) rotateX(${(1 - io.k) * 40}deg) rotateZ(${(s.rot ?? -6) + Math.sin(t) * 1.5}deg) translateY(${fl}px)` }); };
 
 // counter — бегущее число («0 → 5 000 ₽»)
 B.counter = (s) => add(s, $(`<div class="counter" style="left:0;right:0"><div class="v"></div>${s.label ? `<div class="lb">${esc(s.label)}</div>` : ''}</div>`));
 const fmt = (v) => Math.round(v).toLocaleString('ru-RU').replace(/ /g, ' ');
-U.counter = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.top = ((s.y ?? .3) * 1920) + 'px';
+U.counter = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.top = ((s.y ?? .3) * H) + 'px';
   const k = eo((t - s.t0) / (s.d ?? 1.2)); n.querySelector('.v').textContent = (s.prefix || '') + fmt(lerp(s.from ?? 0, s.to, k)) + (s.suffix || '');
   n.querySelector('.v').style.color = s.color || '#fff'; if (s.glow) n.querySelector('.v').style.textShadow = `0 0 40px ${s.glow}`;
   blurIn(n, io, { dy: 60, s0: .85 }); };
@@ -239,7 +244,7 @@ B.cutaway = (s) => { const dark = !['white', 'sky'].includes(s.bg);
   return add(s, n, 'full'); };
 U.cutaway = (s, n, t) => { const a = cl((t - s.t0) / .28), b = cl((s.t1 - t) / .22), vis = t >= s.t0 && t <= s.t1;
   n.style.display = vis ? 'block' : 'none'; if (!vis) return;
-  const x = (1 - eo(a)) * 1080 - (1 - eo(b)) * 1080; // вход справа, выход влево — «хлыст»
+  const x = (1 - eo(a)) * W - (1 - eo(b)) * W; // вход справа, выход влево — «хлыст»
   n.style.transform = `translateX(${x}px)`; n.style.filter = `blur(${(1 - Math.min(eo(a), eo(b))) * 22}px)`;
   const lt = t - s.t0, im = n.querySelector('.im'), nu = n.querySelector('.n'), tt = n.querySelector('.t');
   if (im) { const k = back((lt - .1) / .5); im.style.transform = `translate(-50%,-46%) scale(${lerp(.6, 1, k) * (1 + lt * .015)}) rotate(${(s.rot ?? 0) * (1 - eo(lt / .6))}deg)`; im.style.opacity = cl(k * 1.5); }
@@ -248,7 +253,7 @@ U.cutaway = (s, n, t) => { const a = cl((t - s.t0) / .28), b = cl((s.t1 - t) / .
 
 // phone — светящийся телефон со скрином (ref3)
 B.phone = (s) => { const n = $(`<div style="position:absolute;inset:0;background:${s.bg === false ? 'transparent' : '#000'}">
-   <div class="el phone" style="left:260px;top:370px;box-shadow:0 0 90px ${s.glow || '#ff2d6f'}aa, 0 0 0 3px ${s.glow || '#ff2d6f'}66"><div class="scr"><img src="${s.image}"></div></div></div>`);
+   <div class="el phone" style="left:${(W - 560) / 2}px;top:${(H - 1180) / 2}px;box-shadow:0 0 90px ${s.glow || '#ff2d6f'}aa, 0 0 0 3px ${s.glow || '#ff2d6f'}66"><div class="scr"><img src="${s.image}"></div></div></div>`);
   return add(s, n, 'full'); };
 U.phone = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.display = io.vis ? 'block' : 'none';
   n.style.opacity = Math.min(1, io.k * 1.4); const ph = n.querySelector('.phone');
@@ -258,9 +263,9 @@ U.phone = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.displa
 B.band = (s) => { const n = $(`<div style="position:absolute;inset:0"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div class="bandtx"></div></div>`);
   return add(s, n, 'full'); };
 U.band = (s, n, t) => { const io = inout(t, s.t0, s.t1, .25, .2); n.style.display = io.vis ? 'block' : 'none';
-  const h = (s.h ?? .26) * 1920 * io.k; const [tb, bb] = n.querySelectorAll('.bar');
+  const h = (s.h ?? .26) * H * io.k; const [tb, bb] = n.querySelectorAll('.bar');
   tb.style.height = h + 'px'; bb.style.height = h * (s.asym ?? 1.25) + 'px';
-  const tx = n.querySelector('.bandtx'); tx.textContent = s.text || ''; tx.style.top = (1920 - h * (s.asym ?? 1.25) + 60) + 'px'; tx.style.opacity = io.k; };
+  const tx = n.querySelector('.bandtx'); tx.textContent = s.text || ''; tx.style.top = (H - h * (s.asym ?? 1.25) + Math.min(60, h * .2)) + 'px'; tx.style.opacity = io.k; };
 
 // notif — iOS-уведомление сверху (ref1)
 B.notif = (s) => add(s, $(`<div class="notif"><div class="ic">${s.icon ? `<img src="${s.icon}">` : ''}</div><div><div class="tt">${esc(s.title)}</div><div class="tx">${esc(s.text)}</div></div><div class="tm">${esc(s.time || 'сейчас')}</div></div>`));
@@ -269,19 +274,19 @@ U.notif = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .25); n.style.opac
 
 // title — хромированный/светящийся заголовок-хук (ref1 «ТВОИ РАБОТЫ?»)
 B.title = (s) => add(s, $(`<div class="title">${esc(s.text)}</div>`));
-U.title = (s, n, t) => { const io = inout(t, s.t0, s.t1, .5, .3); n.style.top = ((s.y ?? .66) * 1920) + 'px'; if (s.size) n.style.fontSize = s.size + 'px';
+U.title = (s, n, t) => { const io = inout(t, s.t0, s.t1, .5, .3); n.style.top = ((s.y ?? .66) * H) + 'px'; if (s.size) n.style.fontSize = s.size + 'px';
   blurIn(n, io, { dy: 0, s0: 1.25, blur: 24 }); n.style.letterSpacing = lerp(.25, -.03, io.k) + 'em'; };
 
 // image — свободный стикер/скрин в стеклянной рамке
 B.image = (s) => add(s, $(`<div class="${s.glass === false ? '' : 'glass'}" style="width:${s.w || 600}px;height:${s.h || 400}px;${s.glass === false ? '' : ''}"><img src="${s.src}" style="width:100%;height:100%;object-fit:${s.fit || 'cover'}">${s.glass === false ? '' : '<div class="shine"></div>'}</div>`));
 U.image = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
-  n.style.left = ((s.x ?? .5) * 1080 - (s.w || 600) / 2) + 'px'; n.style.top = ((s.y ?? .3) * 1920 - (s.h || 400) / 2) + 'px';
+  n.style.left = ((s.x ?? .5) * W - (s.w || 600) / 2) + 'px'; n.style.top = ((s.y ?? .3) * H - (s.h || 400) / 2) + 'px';
   blurIn(n, io, { dy: 120, s0: .8, extra: `perspective(1200px) rotateY(${(s.ry ?? 0) + Math.sin(t * .8) * 3}deg) rotateZ(${s.rot ?? 0}deg)` }); };
 
 // chip — стеклянный ярлык-слово (тихий / громкий, настроение / желание): ярлыки, которые «вешают» на героя
 B.chip = (s) => add(s, $(`<div class="chip ${s.accent ? 'a' : ''}">${esc(s.text)}</div>`));
 U.chip = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .22);
-  const w = n.offsetWidth; n.style.left = Math.max(30, Math.min(1050 - w, (s.x ?? .5) * 1080 - w / 2)) + 'px'; n.style.top = ((s.y ?? .3) * 1920) + 'px';
+  const w = n.offsetWidth; n.style.left = Math.max(30, Math.min(W - 30 - w, (s.x ?? .5) * W - w / 2)) + 'px'; n.style.top = ((s.y ?? .3) * H) + 'px';
   const fl = Math.sin((t - s.t0) * 1.7 + (s.x ?? 0) * 9) * 8;
   blurIn(n, io, { dy: 90, s0: .6, extra: `translateY(${fl}px) rotate(${(s.rot ?? 0) * io.k}deg)` }); };
 
@@ -299,7 +304,8 @@ const FLASH = (P.elements || []).filter(s => s.type === 'flash'), WHIP = (P.elem
 
 // ======================= зерно =======================
 const gctx = document.getElementById('grain').getContext('2d');
-const gimg = gctx.createImageData(540, 960);
+const gcv = document.getElementById('grain'); gcv.width = W / 2; gcv.height = H / 2;
+const gimg = gctx.createImageData(W / 2, H / 2);
 function grain(t) { let s = (Math.floor(t * FPS) * 9301 + 49297) % 233280;
   for (let i = 0; i < gimg.data.length; i += 4) { s = (s * 9301 + 49297) % 233280; const v = s / 233280 * 255; gimg.data[i] = gimg.data[i + 1] = gimg.data[i + 2] = v; gimg.data[i + 3] = 255; }
   gctx.putImageData(gimg, 0, 0); }
