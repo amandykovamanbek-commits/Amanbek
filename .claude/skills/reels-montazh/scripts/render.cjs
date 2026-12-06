@@ -3,6 +3,8 @@
 //   node render.cjs <project> stills 0.5,3.2,10 [outdir]   -> PNG-кадры для проверки (по умолчанию <project>/preview)
 //   node render.cjs <project> sfx                          -> <project>/work/sfx.json (список звуков + длительность)
 //   node render.cjs <project> video [out.mp4] [--workers 3] [--from 0 --to 5 --workers 1]  -> финал (звук: work/mix.wav, иначе звук из cut.mov)
+//        --audio <файл>   взять звук из этого файла (например исходник src/clean.mp4, если ролик не резали: cut.py --keep-all)
+//        --audio-copy     не перекодировать звук (поток копируется бит в бит; нужен AAC/MP3 в исходнике), иначе AAC 256k
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -10,9 +12,13 @@ const path = require('node:path');
 
 const [proj, mode, arg1, arg2] = process.argv.slice(2);
 const flag = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? +process.argv[i + 1] : d; };
+const sflag = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 const P = path.resolve(proj);
 const src = path.join(P, 'work', 'cut.mov');
 const hasSrc = fs.existsSync(src);
+const audioSrc = () => { const a = sflag('--audio'); if (a) { const f = path.resolve(a); if (!fs.existsSync(f)) throw new Error('нет файла ' + f); return f; }
+  const mix = path.join(P, 'work', 'mix.wav'); return fs.existsSync(mix) ? mix : hasSrc ? src : null; };
+const ACODEC = process.argv.includes('--audio-copy') ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '256k'];
 
 const grabFrame = (t) => execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', src, '-frames:v', '1', '-q:v', '2', '-f', 'mjpeg', '-'], { maxBuffer: 64e6 });
 const dataUrl = (buf) => 'data:image/jpeg;base64,' + buf.toString('base64');
@@ -64,10 +70,10 @@ function frameStream(t0, fps) {
       const c = spawn('node', [__filename, P, 'video', path.join(tmp, `p${k}.mp4`), '--from', String(a / fps), '--to', String(b / fps), '--part'], { stdio: ['ignore', 'inherit', 'inherit'] });
       c.on('close', code => code === 0 ? res() : rej(new Error('worker ' + k + ' failed'))); })));
     fs.writeFileSync(path.join(tmp, 'list.txt'), parts.map((_, k) => `file 'p${k}.mp4'`).join('\n'));
-    const mix = path.join(P, 'work', 'mix.wav');
-    const aud = fs.existsSync(mix) ? ['-i', mix] : hasSrc ? ['-i', src] : [];
+    const af = audioSrc(), aud = af ? ['-i', af] : [];
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), ...aud, '-map', '0:v',
-      ...(aud.length ? ['-map', '1:a?', '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'copy', '-t', String(duration), '-movflags', '+faststart', out], { stdio: 'inherit' });
+      ...(aud.length ? ['-map', '1:a:0?', ...ACODEC] : []), '-c:v', 'copy', '-t', String(duration), '-movflags', '+faststart', out], { stdio: 'inherit' });
+    if (af) console.log('audio:', path.relative(P, af), ACODEC.includes('copy') ? '(copy)' : '(aac 256k)');
     fs.rmSync(tmp, { recursive: true, force: true });
     console.log('->', out, 'duration', duration); return;
   } else if (mode === 'video') {
@@ -75,10 +81,10 @@ function frameStream(t0, fps) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const from = flag('--from', 0), to = Math.min(flag('--to', duration), duration);
     const n = Math.round((to - from) * fps);  // в --part границы кратны кадру
-    const mix = path.join(P, 'work', 'mix.wav');
-    const audioIn = process.argv.includes('--part') ? [] : fs.existsSync(mix) ? ['-ss', String(from), '-i', mix] : hasSrc ? ['-ss', String(from), '-i', src] : [];
+    const af = process.argv.includes('--part') ? null : audioSrc();
+    const audioIn = af ? ['-ss', String(from), '-i', af] : [];
     const args = ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', ...audioIn,
-      '-map', '0:v', ...(audioIn.length ? ['-map', '1:a?', '-c:a', 'aac', '-b:a', '192k'] : []),
+      '-map', '0:v', ...(audioIn.length ? ['-map', '1:a:0?', ...ACODEC] : []),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(fps),
       '-t', String(to - from), '-movflags', '+faststart', out];
     const enc = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });

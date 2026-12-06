@@ -15,3 +15,4 @@ video/out/
 !video/limits/out/*.mp4
 !video/montazh1/out/*.mp4
 !video/montazh1-16x9/out/*.mp4
+!video/montazh1-apple/out/*.mp4

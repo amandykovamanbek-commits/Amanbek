@@ -1,0 +1,14 @@
+{
+ "src": "/home/user/Amanbek/video/montazh1-apple/src/clean.mp4",
+ "width": 1920,
+ "height": 1080,
+ "duration": 34.067,
+ "segments": [
+  {
+   "src_in": 0.0,
+   "src_out": 34.067,
+   "out_in": 0.0
+  }
+ ],
+ "cuts": []
+}

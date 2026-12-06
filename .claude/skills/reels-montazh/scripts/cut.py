@@ -1,9 +1,11 @@
 """Черновая нарезка (jump-cut): убирает паузы и выброшенные дубли, приводит к 9:16 1080x1920 30fps.
 usage: python3 cut.py <src.mp4> <words.json> <workdir> [--gap 0.35] [--pad-in 0.07] [--pad-out 0.12]
                       [--remove "12.3-15.8,40-41.2"] [--keep-all] [--crop-x 0.5] [--fps 30]
+                      [--W 1080 --H 1920] [--sharpen 0.5]
 --remove  интервалы ИСХОДНИКА (сек), которые выкинуть целиком: неудачные дубли, оговорки, мусор
 --keep-all не резать паузы (для музыкальных/атмосферных роликов без речи)
 --crop-x  куда сдвигать кадр 9:16 при кадрировании горизонтали: 0=левый край, 0.5=центр, 1=правый
+--sharpen лёгкая резкость после апскейла (исходник меньше кадра, например 1024x576 -> 1920x1080): 0.3–0.8
 out: workdir/cut.mp4, workdir/words_cut.json (тайминги уже в новой шкале), workdir/edl.json (+ точки склеек)"""
 import json, sys, subprocess, argparse, pathlib
 
@@ -17,6 +19,7 @@ ap.add_argument('--keep-all', action='store_true')
 ap.add_argument('--crop-x', type=float, default=0.5)
 ap.add_argument('--fps', type=int, default=30)
 ap.add_argument('--W', type=int, default=1080); ap.add_argument('--H', type=int, default=1920)  # горизонталь: --W 1920 --H 1080
+ap.add_argument('--sharpen', type=float, default=0)
 a = ap.parse_args()
 work = pathlib.Path(a.work); work.mkdir(parents=True, exist_ok=True)
 
@@ -79,12 +82,13 @@ for i, (s0, s1) in enumerate(segs):
 n = len(segs)
 ins = ''.join(f'[v{i}]' + (f'[a{i}]' if has_audio else '') for i in range(n))
 fc.append(f'{ins}concat=n={n}:v=1:a={1 if has_audio else 0}' + ('[vc][ac]' if has_audio else '[vc]'))
-fc.append(f"[vc]scale={W}:{H}:force_original_aspect_ratio=increase,"
-          f"crop={W}:{H}:(iw-{W})*{a.crop_x}:(ih-{H})/2,fps={a.fps},setsar=1,format=yuv420p[vo]")
+sh = f',unsharp=5:5:{a.sharpen}:5:5:0' if a.sharpen else ''
+fc.append(f"[vc]scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
+          f"crop={W}:{H}:(iw-{W})*{a.crop_x}:(ih-{H})/2{sh},fps={a.fps},setsar=1,format=yuv420p[vo]")
 (work / 'cut_filter.txt').write_text(';\n'.join(fc))
 cmd = ['ffmpeg', '-v', 'error', '-y', '-i', a.src, '-filter_complex_script', str(work / 'cut_filter.txt'), '-map', '[vo]']
 if has_audio: cmd += ['-map', '[ac]', '-c:a', 'pcm_s16le', '-ar', '48000']
-cmd += ['-c:v', 'libx264', '-preset', 'fast', '-crf', '16', str(work / 'cut.mov')]
+cmd += ['-c:v', 'libx264', '-preset', 'fast', '-crf', '14', str(work / 'cut.mov')]
 subprocess.run(cmd, check=True)
 print(f'source {dur:.2f}s -> cut {total:.2f}s, segments {n}, removed {dur - total:.2f}s')
 print('cut points:', ' '.join(f'{c:.2f}' for c in cuts))

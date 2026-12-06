@@ -22,7 +22,8 @@ for c in caps:
     if c['t1'] - c['t0'] < .18: warn.append(f"слишком короткий субтитр {c['t0']}: {c['t1'] - c['t0']:.2f}s")
     for l in c.get('lines', []):
         if len(l['text']) > 18: warn.append(f"длинная строка {c['t0']}: «{l['text']}»")
-known = {'cards', 'card', 'counter', 'cutaway', 'phone', 'band', 'notif', 'title', 'image', 'endcard', 'flash', 'whip', 'chip'}
+known = {'cards', 'card', 'counter', 'cutaway', 'phone', 'band', 'notif', 'title', 'image', 'endcard', 'flash', 'whip', 'chip',
+         'widget', 'imessage', 'statement', 'fragments', 'styles', 'focus', 'fade'}
 for e in plan.get('elements', []):
     if e.get('type') not in known: warn.append(f"неизвестный элемент {e.get('type')}")
     t0 = e.get('t0', e.get('t', 0))

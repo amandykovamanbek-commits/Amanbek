@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>montazh</title>
+<style>
+@font-face { font-family: 'Oswald'; src: url('fonts/Oswald.ttf'); font-weight: 200 700; }
+@font-face { font-family: 'Manrope'; src: url('fonts/Manrope.ttf'); font-weight: 200 800; }
+@font-face { font-family: 'Caveat'; src: url('fonts/Caveat.ttf'); font-weight: 400 700; }
+@font-face { font-family: 'InterV'; src: url('fonts/Inter.ttf'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; } /* размер переопределяется из PLAN.width/height */
+#stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+#cam { transform-origin: 50% 45%; will-change: transform, filter; }
+#base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#tint { mix-blend-mode: soft-light; }
+#vig { background: radial-gradient(ellipse 75% 60% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+#grain { opacity: .06; mix-blend-mode: overlay; }
+
+/* ---------- субтитры ---------- */
+#caps { display: flex; align-items: center; justify-content: center; }
+.cap { position: absolute; left: 60px; right: 60px; text-align: center; transform: translateY(-50%); }
+.cap .ln { display: block; white-space: nowrap; will-change: transform, filter, opacity; }
+/* neon: как ref3 — широкий жирный гротеск, строчные, плотный трекинг, акцент неон + свечение */
+.neon .ln { font-family: 'Manrope'; font-weight: 800; letter-spacing: -0.045em; line-height: .92; color: #fff;
+  text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.neon .ln.s { font-size: 58px; font-weight: 600; letter-spacing: -0.03em; }
+.neon .ln.l { font-size: 96px; }
+.neon .ln.a { color: var(--accent); text-shadow: 0 0 22px var(--accent-glow), 0 0 60px var(--accent-glow), 0 2px 10px rgba(0,0,0,.3); }
+/* bold: как ref2 — узкий жирный капс, заливка белый→серый, акцент бирюза, рукописное слово поверх */
+.bold .ln { font-family: 'Oswald'; font-weight: 700; text-transform: uppercase; letter-spacing: -0.01em; line-height: .95;
+  font-size: 150px; background: linear-gradient(180deg, #ffffff 0%, #e9eef0 45%, #9aa6ab 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
+.bold .ln.s { font-size: 96px; }
+.bold .ln.a { background: linear-gradient(180deg, var(--accent) 0%, var(--accent2) 100%); -webkit-background-clip: text; background-clip: text; }
+.bold .script { position: absolute; left: 0; right: 0; top: 50%; font-family: 'Caveat'; font-weight: 700; font-size: 74px;
+  color: var(--accent); transform: translateY(-50%) rotate(-5deg); text-shadow: 0 0 16px rgba(0,0,0,.35); white-space: nowrap; }
+/* clean: как ref4 — аккуратный UI-шрифт, заголовок сверху, для моушн-дизайна и скринкастов */
+.clean .ln { font-family: 'InterV'; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; color: #fff; font-size: 66px; }
+.clean .ln.a { color: var(--accent); }
+.clean.light .ln { color: #15181d; }
+
+/* ---------- элементы ---------- */
+.el { position: absolute; will-change: transform, filter, opacity; }
+.glass { border-radius: 34px; border: 2px solid rgba(255,255,255,.38); background: rgba(255,255,255,.08);
+  box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; backdrop-filter: blur(14px); }
+.glass img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.glass .shine { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 38%); }
+.card { padding: 34px 40px; text-align: center; color: #fff; font-family: 'Manrope'; }
+.card .v { font-weight: 800; font-size: 110px; letter-spacing: -0.04em; line-height: 1; }
+.card .u { font-weight: 600; font-size: 40px; opacity: .85; margin-top: 8px; }
+.counter { font-family: 'Manrope'; font-weight: 800; color: #fff; text-align: center; letter-spacing: -0.04em; }
+.counter .v { font-size: 190px; line-height: 1; }
+.counter .lb { font-size: 50px; font-weight: 600; opacity: .85; letter-spacing: -0.02em; }
+.cut { position: absolute; inset: 0; overflow: hidden; }
+.cut .t { position: absolute; left: 70px; right: 70px; top: 230px; text-align: center; font-family: 'InterV'; font-weight: 600; font-size: 70px; letter-spacing: -0.02em; line-height: 1.1; }
+.cut .k { position: absolute; left: 70px; right: 70px; top: 160px; text-align: center; font-family: 'InterV'; font-weight: 500; font-size: 40px; opacity: .6; }
+.cut .im { position: absolute; left: 50%; top: 50%; border-radius: 30px; overflow: hidden; box-shadow: 0 50px 120px rgba(0,0,0,.35); }
+.cut .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cut .n { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-family: 'Manrope'; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+.cut .glow { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; border-radius: 50%; filter: blur(120px); transform: translate(-50%,-50%); opacity: .55; }
+.phone { width: 560px; height: 1180px; border-radius: 78px; padding: 16px; background: #0b0b0d; }
+.phone .scr { width: 100%; height: 100%; border-radius: 64px; overflow: hidden; position: relative; }
+.phone .scr img { width: 100%; height: 100%; object-fit: cover; }
+.notif { left: 40px; right: 40px; top: 120px; height: 150px; border-radius: 42px; background: rgba(40,40,46,.62); backdrop-filter: blur(24px);
+  display: flex; align-items: center; gap: 26px; padding: 0 34px; color: #fff; font-family: 'InterV'; }
+.notif .ic { width: 84px; height: 84px; border-radius: 20px; flex: none; background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5); overflow: hidden; }
+.notif .ic img { width: 100%; height: 100%; object-fit: cover; }
+.notif .tt { font-weight: 600; font-size: 36px; } .notif .tx { font-size: 34px; opacity: .85; margin-top: 4px; }
+.notif .tm { position: absolute; right: 40px; top: 30px; font-size: 28px; opacity: .55; }
+.end { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'InterV'; color: #fff; }
+.end .av { width: 230px; height: 230px; border-radius: 50%; overflow: hidden; border: 4px solid rgba(255,255,255,.2); }
+.end .av img { width: 100%; height: 100%; object-fit: cover; }
+.end .nm { font-size: 64px; font-weight: 600; margin-top: 40px; letter-spacing: -0.02em; }
+.end .hd { font-size: 38px; opacity: .5; margin-top: 10px; }
+.title { left: 40px; right: 40px; text-align: center; font-family: 'Manrope'; font-weight: 800; font-size: 110px; letter-spacing: -0.03em; text-transform: uppercase;
+  color: rgba(255,255,255,.92); -webkit-text-stroke: 2px rgba(255,255,255,.7); text-shadow: 0 0 30px rgba(255,255,255,.55), 0 0 80px rgba(255,255,255,.25); }
+.chip { padding: 18px 38px; border-radius: 999px; font-family: 'Manrope'; font-weight: 800; font-size: 56px; letter-spacing: -0.03em; color: #fff; white-space: nowrap;
+  background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.chip.a { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow), 0 20px 50px rgba(0,0,0,.4); }
+.bar { position: absolute; left: 0; right: 0; background: #000; }
+.bandtx { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-family: 'Manrope'; font-weight: 600; font-size: 54px; letter-spacing: -0.03em; }
+
+/* ---------- Apple-стиль: SF-подобный гротеск (Inter), спокойная типографика, градиент Apple Intelligence ---------- */
+:root { --grad: linear-gradient(90deg,#0894FF 0%,#C959DD 36%,#FF2E54 70%,#FF9004 100%); --grad-glow: rgba(201,89,221,.38); }
+#mood { mix-blend-mode: soft-light; }
+#dim { display: none; }
+#dof { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.apple .ln { font-family: 'InterV'; font-weight: 700; font-size: 92px; letter-spacing: -0.035em; line-height: 1.04; color: #fff;
+  width: fit-content; margin: 0 auto; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.apple .ln.s { font-size: 46px; font-weight: 500; letter-spacing: -0.02em; color: rgba(255,255,255,.78); margin-bottom: 6px; }
+.apple .ln.a, .gr { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.gr { display: inline-block; filter: drop-shadow(0 0 28px var(--grad-glow)); }
+/* statement — крупная фраза по центру на размытом затемнённом кадре */
+.stm { left: 0; right: 0; text-align: center; transform: translateY(-50%); font-family: 'InterV'; }
+.stm .ln { font-size: 124px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.06; color: #fff; white-space: nowrap; will-change: transform, filter, opacity; }
+.stm .ln.m { font-size: 58px; font-weight: 600; letter-spacing: -0.025em; color: rgba(255,255,255,.62); margin-bottom: 16px; }
+/* widget — виджеты iOS (погода и т.п.) */
+.wgrid { perspective: 1400px; }
+.wdg { position: absolute; border-radius: 68px; padding: 30px 32px 28px; color: #fff; font-family: 'InterV'; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; will-change: transform, filter, opacity;
+  box-shadow: 0 30px 70px rgba(0,0,0,.5), inset 0 1.5px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.07); }
+.wdg .lb { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.wdg .lb svg { width: 19px; height: 19px; flex: none; }
+.wdg .tt { font-size: 54px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; margin-top: 4px; white-space: nowrap; }
+.wdg .ic { width: 56px; height: 56px; display: block; }
+.wdg .sb { font-size: 25px; font-weight: 600; letter-spacing: -0.01em; margin-top: 8px; opacity: .9; white-space: nowrap; }
+.th-blue { background: linear-gradient(180deg,#2B78E0 0%,#5FAEF0 100%); }
+.th-night { background: linear-gradient(180deg,#26345F 0%,#0B1127 100%); }
+.th-rain { background: linear-gradient(180deg,#617186 0%,#353F4C 100%); }
+.th-sunset { background: linear-gradient(180deg,#F59E5B 0%,#D9507C 100%); }
+.th-loud { background: linear-gradient(160deg,#FF9F0A 0%,#FF375F 100%); }
+.th-dark { background: #1C1C1E; }
+.th-light { background: #F5F5F7; color: #000; }
+.th-glass { background: rgba(255,255,255,.14); backdrop-filter: blur(30px) saturate(1.6); }
+/* imessage — переписка iOS (тёмная тема) */
+.ims { border-radius: 46px; overflow: hidden; font-family: 'InterV'; color: #fff; background: rgba(20,20,22,.8); backdrop-filter: blur(34px) saturate(1.5);
+  box-shadow: 0 40px 100px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,255,255,.12); }
+.ims .hd { height: 176px; display: flex; flex-direction: column; align-items: center; padding-top: 24px; background: rgba(44,44,48,.55); border-bottom: 1px solid rgba(255,255,255,.08); }
+.ims .avs { display: flex; height: 84px; }
+.ims .av { width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(180deg,#A6ACB8 0%,#7C828D 100%); overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center; border: 3px solid #232326; }
+.ims .av + .av { margin-left: -28px; }
+.ims .av svg { width: 80%; height: 80%; }
+.ims .tt { font-size: 28px; font-weight: 600; margin-top: 10px; letter-spacing: -0.01em; }
+.ims .st { font-size: 24px; font-weight: 500; color: #AEAEB2; margin-top: 4px; height: 28px; white-space: nowrap; }
+.ims .bd { padding: 22px 26px; }
+.ims .stamp { text-align: center; font-size: 20px; color: #8E8E93; line-height: 1.35; margin-bottom: 16px; }
+.ims .stamp b { font-weight: 600; }
+.ims .row { position: relative; }
+.ims .row.r { text-align: right; }
+.ims .bb, .ims .typ { max-width: 80%; font-size: 32px; font-weight: 500; line-height: 1.28; letter-spacing: -0.01em; padding: 16px 26px;
+  border-radius: 36px; text-align: left; margin-bottom: 12px; will-change: transform, opacity; }
+.ims .bb { display: inline-block; }
+.ims .row.l .bb, .ims .typ { background: #3A3A3C; }
+.ims .row.l .bb, .ims .row.l .typ { border-bottom-left-radius: 12px; transform-origin: 0 100%; }
+.ims .row.r .bb { background: #0A84FF; border-bottom-right-radius: 12px; transform-origin: 100% 100%; }
+.ims .row.r .typ { border-bottom-right-radius: 12px; transform-origin: 100% 100%; }
+.ims .typ { display: inline-flex; gap: 10px; padding: 24px 28px; }
+.ims .typ i { width: 14px; height: 14px; border-radius: 50%; background: #9A9AA0; display: block; }
+/* fragments — куски кадра, которые отрываются стеклянными панелями (visionOS) */
+.frag { position: absolute; left: 0; top: 0; overflow: hidden; will-change: transform, filter, opacity; }
+.frag canvas { width: 100%; height: 100%; display: block; }
+.frag .hl { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255,255,255,.34);
+  background: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 40%); }
+/* styles — переключатель режимов/стилей камеры iPhone */
+.sty { left: 0; right: 0; bottom: 0; height: 270px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.6) 100%); }
+.sty .rw { position: absolute; left: 0; top: 160px; height: 64px; }
+.sty .it { position: absolute; top: 0; height: 64px; line-height: 64px; transform: translateX(-50%); font-family: 'InterV'; font-weight: 600; font-size: 28px;
+  letter-spacing: .06em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.sty .pill { position: absolute; top: 160px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.14); backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); }
+/* focus — портретный режим: рамка фокуса iPhone */
+.fbox { position: absolute; }
+.fbox .sq { position: absolute; inset: 0; border: 2.5px solid #FFD60A; border-radius: 4px; }
+.fbox .ex { position: absolute; left: calc(100% + 14px); top: 50%; width: 34px; height: 34px; transform: translateY(-50%); }
+</style></head>
+<body><div id="stage">
+  <div id="cam" class="layer"><img id="base" alt=""><canvas id="dof"></canvas></div>
+  <div id="tint" class="layer"></div>
+  <div id="mood" class="layer"></div>
+  <div id="vig" class="layer"></div>
+  <div id="dim" class="layer"></div>
+  <div id="back" class="layer"></div>
+  <div id="caps" class="layer"></div>
+  <div id="front" class="layer"></div>
+  <div id="full" class="layer"></div>
+  <canvas id="grain" class="layer"></canvas>
+  <div id="flash" class="layer" style="opacity:0;background:#fff"></div>
+</div>
+<script src="plan.js"></script>
+<script>
+// ======================= утилиты =======================
+const P = window.PLAN, FPS = P.fps || 30, DUR = P.duration;
+const W = P.width || 1080, H = P.height || 1920;   // 1080x1920 вертикаль по умолчанию, 1920x1080 — горизонталь
+document.documentElement.style.width = document.body.style.width = W + 'px';
+document.documentElement.style.height = document.body.style.height = H + 'px';
+window.DURATION = DUR;
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = (k) => 1 - Math.pow(1 - cl(k), 3);              // ease-out cubic
+const eio = (k) => (k = cl(k), k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const back = (k) => { k = cl(k); const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const ex = (k) => (k = cl(k), k >= 1 ? 1 : 1 - Math.pow(2, -10 * k));   // expo-out: «дорогое» замедление Apple
+// пружина: tau — секунды от старта; w — жёсткость, z — затухание (0.6 ≈ 8% перелёта)
+const spring = (tau, w = 12, z = .62) => { if (tau <= 0) return 0; const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z * w / wd) * Math.sin(wd * tau)); };
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// стандартный вход/выход «из размытия» — главный приём референсов
+function inout(t, t0, t1, din = .32, dout = .22) {
+  const a = cl((t - t0) / din), b = cl((t1 - t) / dout);
+  return { a, b, k: Math.min(eo(a), eo(b)), vis: t >= t0 - .001 && t <= t1 + .001 };
+}
+function blurIn(node, io, { dy = 70, s0 = .9, blur = 16, extra = '' } = {}) {
+  node.style.opacity = io.vis ? io.k : 0;
+  node.style.filter = `blur(${(1 - io.k) * blur}px)`;
+  node.style.transform = `${extra} translateY(${(1 - io.k) * dy}px) scale(${lerp(s0, 1, io.k)})`;
+}
+
+// ======================= стиль =======================
+const ST = Object.assign({ caption: 'neon', accent: '#2BFF9A', accent2: '#12c6a0', capY: .56,
+  grade: { contrast: 1.08, saturate: 1.08, brightness: .98 }, tint: 'rgba(0,255,190,.10)', vignette: .55, grain: true }, P.style || {});
+const root = document.documentElement.style;
+root.setProperty('--accent', ST.accent); root.setProperty('--accent2', ST.accent2);
+root.setProperty('--accent-glow', ST.accent + '99');
+if (ST.gradient) root.setProperty('--grad', ST.gradient);
+if (ST.gradGlow) root.setProperty('--grad-glow', ST.gradGlow);
+document.getElementById('tint').style.background = ST.tint || 'transparent';
+document.getElementById('vig').style.opacity = ST.vignette;
+const base = document.getElementById('base');
+const g = ST.grade; base.style.filter = `contrast(${g.contrast}) saturate(${g.saturate}) brightness(${g.brightness})`;
+if (!ST.grain) document.getElementById('grain').style.display = 'none';
+
+// ======================= камера =======================
+// cutZoom: на каждой склейке чередуем кадрирование — прячет jump-cut (как в ref2/ref3)
+const CUTS = [0, ...(P.cuts || [])];
+const segAt = (t) => { let i = 0; while (i + 1 < CUTS.length && CUTS[i + 1] <= t) i++; return i; };
+const cutZoom = P.camera?.cutZoom ?? [1.0, 1.09];
+const keys = (P.camera?.keys || []).slice().sort((a, b) => a.t - b.t);
+function keyAt(t) { // плавные ключи зума/сдвига поверх cutZoom
+  if (!keys.length) return { z: 1, x: 0, y: 0 };
+  if (t <= keys[0].t) return { z: keys[0].z ?? 1, x: keys[0].x ?? 0, y: keys[0].y ?? 0 };
+  for (let i = 0; i + 1 < keys.length; i++) if (t < keys[i + 1].t) {
+    const a = keys[i], b = keys[i + 1], k = eio((t - a.t) / (b.t - a.t));
+    return { z: lerp(a.z ?? 1, b.z ?? 1, k), x: lerp(a.x ?? 0, b.x ?? 0, k), y: lerp(a.y ?? 0, b.y ?? 0, k) };
+  }
+  const l = keys[keys.length - 1]; return { z: l.z ?? 1, x: l.x ?? 0, y: l.y ?? 0 };
+}
+const punches = P.camera?.punches || []; // {t, z:1.25, d:.35} — резкий наезд, который «отпускает»
+const shakes = P.camera?.shakes || [];   // {t, d:.4, a:14}
+function camAt(t) {
+  const si = segAt(t), z0 = cutZoom[si % cutZoom.length];
+  const segT = t - CUTS[si];
+  const push = 1 + Math.min(segT, 6) * (P.camera?.push ?? .006);      // медленный наезд внутри куска
+  const kk = keyAt(t);
+  let pz = 1; for (const p of punches) if (t >= p.t && t < p.t + (p.d ?? .35)) pz *= lerp(p.z ?? 1.22, 1, eo((t - p.t) / (p.d ?? .35)));
+  let sx = 0, sy = 0, rot = 0; for (const s of shakes) if (t >= s.t && t < s.t + (s.d ?? .4)) {
+    const k = 1 - (t - s.t) / (s.d ?? .4), A = (s.a ?? 14) * k * k;
+    sx += Math.sin(t * 91) * A; sy += Math.cos(t * 77) * A; rot += Math.sin(t * 53) * A * .05; }
+  const dr = P.camera?.drift ?? 1, dx = Math.sin(t * .7) * 5 * dr, dy = Math.cos(t * .5) * 4 * dr;   // «живая» камера
+  const x = kk.x + sx + dx, y = kk.y + sy + dy;
+  const cover = 1 + Math.max(2 * Math.abs(x) / W, Math.abs(y) / (.45 * H)) + .002;   // край кадра никогда не виден
+  return { z: Math.max(z0 * push * kk.z * pz, cover), x, y, rot };
+}
+
+// ======================= субтитры =======================
+const capsEl = document.getElementById('caps');
+const CAPS = (P.captions || []).map((c) => {
+  const n = $(`<div class="cap ${c.style || ST.caption}"></div>`);
+  n.style.top = ((c.y ?? ST.capY) * H) + 'px';
+  const cw = c.w ?? ST.capW ?? (W - 120), cx = (c.x ?? ST.capX ?? .5) * W;   // ширина и центр блока субтитров
+  n.style.left = (cx - cw / 2) + 'px'; n.style.right = 'auto'; n.style.width = cw + 'px';
+  (c.lines || [{ text: c.text, big: true }]).forEach(l => {
+    const ln = $(`<span class="ln ${l.big === false ? 's' : 'l'} ${l.accent ? 'a' : ''}">${esc(l.text)}</span>`);
+    if (l.size) ln.style.fontSize = l.size + 'px';
+    n.appendChild(ln);
+  });
+  if (c.script) n.appendChild($(`<span class="script">${esc(c.script)}</span>`));
+  capsEl.appendChild(n); return { c, n };
+});
+{ const srt = CAPS.slice().sort((a, b) => a.c.t0 - b.c.t0);   // мягкий уход, если после субтитра пауза
+  srt.forEach((x, i) => { const nx = srt[i + 1]; const gap = nx ? nx.c.t0 - x.c.t1 : 9; x.c._fade = gap > .25 ? Math.min(.24, (x.c.t1 - x.c.t0) * .3) : 0; }); }
+function fitCaps() { // строка не шире кадра: ужимаем шрифт
+  for (const { n } of CAPS) for (const ln of n.querySelectorAll('.ln')) {
+    const max = ln.parentElement.clientWidth || (W - 120); const w = ln.scrollWidth;
+    if (w > max) ln.style.fontSize = (parseFloat(getComputedStyle(ln).fontSize) * max / w) + 'px';
+  }
+}
+function drawCaps(t, all = 1) {
+  for (const { c, n } of CAPS) {
+    const vis = t >= c.t0 && t < c.t1 && all > .01;
+    n.style.display = vis ? 'block' : 'none'; if (!vis) continue;
+    const sty = c.style || ST.caption;
+    n.style.opacity = all;
+    if (sty === 'apple') {   // Apple: подъём из размытия с expo-замедлением, мягкий уход в паузу
+      const out = c._fade ? eo(cl((c.t1 - t) / c._fade)) : 1;
+      n.querySelectorAll('.ln').forEach((ln, i) => {
+        const k = cl((t - c.t0 - i * .07) / .45), e = ex(k), acc = ln.classList.contains('a');
+        ln.style.opacity = eo(k * 1.8) * out;
+        ln.style.filter = `blur(${((1 - e) * 14 + (1 - out) * 8).toFixed(2)}px)` + (acc ? ' drop-shadow(0 0 22px var(--grad-glow))' : '');
+        ln.style.transform = `translateY(${(1 - e) * 26 - (1 - out) * 10}px)`;
+      });
+      continue;
+    }
+    n.querySelectorAll('.ln,.script').forEach((ln, i) => {
+      const k = cl((t - c.t0 - i * .06) / (sty === 'bold' ? .2 : .14));
+      const e = eo(k);
+      const s = sty === 'bold' ? lerp(1.45, 1, e) : sty === 'neon' ? lerp(1.18, 1, e) : 1;
+      const dy = sty === 'clean' ? (1 - e) * 24 : 0;
+      ln.style.opacity = e; ln.style.filter = `blur(${(1 - e) * (sty === 'bold' ? 18 : 10)}px)`;
+      const rot = ln.classList.contains('script') ? 'translateY(-50%) rotate(-5deg) ' : '';
+      ln.style.transform = `${rot}translateY(${dy}px) scale(${s})`;
+    });
+  }
+}
+
+// ======================= элементы =======================
+const L = { back: document.getElementById('back'), front: document.getElementById('front'), full: document.getElementById('full') };
+const EL = [];
+const add = (spec, node, layer = 'front') => { node.classList.add('el'); L[spec.layer || layer].appendChild(node); EL.push({ spec, node }); return node; };
+const B = {}; const U = {};
+
+// cards — веер/дуга стеклянных карточек со скринами, медленно вращается в 3D вокруг героя (ref1, ref2)
+B.cards = (s) => { const n = $(`<div style="position:absolute;inset:0;perspective:1600px"></div>`);
+  s._c = (s.images || []).map((src, i) => { const c = $(`<div class="glass" style="position:absolute;width:${s.w || 300}px;height:${s.h || 520}px"><img src="${src}" style="filter:${(s.filters || [])[i] || 'none'}"><div class="shine"></div></div>`); n.appendChild(c); return c; });
+  return add(s, n, s.layer || 'back'); };
+U.cards = (s, n, t) => { const N = s._c.length, cy = (s.y ?? .3) * H, R = s.r ?? 470, cx0 = (s.x ?? .5) * W;
+  s._c.forEach((c, i) => { const io = inout(t, s.t0 + i * .06, s.t1, .45, .3);
+    const span = s.span ?? 150, ang = (N > 1 ? -span / 2 + span * i / (N - 1) : 0) + (t - s.t0) * (s.spin ?? 7);
+    const rad = ang * Math.PI / 180, x = cx0 + Math.sin(rad) * R - (s.w || 300) / 2, z = Math.cos(rad) * R - R;
+    c.style.left = x + 'px'; c.style.top = (cy - (s.h || 520) / 2) + 'px';
+    c.style.opacity = io.vis ? io.k * cl(.35 + Math.cos(rad) * .75) : 0;
+    c.style.filter = `blur(${(1 - io.k) * 18 + Math.max(0, -z / R) * 4}px)`;
+    c.style.transform = `translate3d(0,${(1 - io.k) * 260}px,${z}px) rotateY(${ang * .8}deg)`; }); };
+
+// card — одна стеклянная плашка с цифрой/текстом (ценник «20 000», «4 000 000 сом»)
+B.card = (s) => add(s, $(`<div class="glass card" style="width:${s.w || 560}px"><div class="shine"></div>${s.image ? `<img src="${s.image}" style="height:${s.ih || 300}px;border-radius:18px;margin-bottom:18px">` : ''}<div class="v">${esc(s.text)}</div>${s.sub ? `<div class="u">${esc(s.sub)}</div>` : ''}</div>`));
+U.card = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
+  n.style.left = ((s.x ?? .5) * W - (s.w || 560) / 2) + 'px'; n.style.top = ((s.y ?? .62) * H) + 'px';
+  const fl = Math.sin((t - s.t0) * 1.6) * 10;
+  blurIn(n, io, { dy: 160, s0: .7, extra: `perspective(1200px) rotateX(${(1 - io.k) * 40}deg) rotateZ(${(s.rot ?? -6) + Math.sin(t) * 1.5}deg) translateY(${fl}px)` }); };
+
+// counter — бегущее число («0 → 5 000 ₽»)
+B.counter = (s) => add(s, $(`<div class="counter" style="left:0;right:0"><div class="v"></div>${s.label ? `<div class="lb">${esc(s.label)}</div>` : ''}</div>`));
+const fmt = (v) => Math.round(v).toLocaleString('ru-RU').replace(/ /g, ' ');
+U.counter = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.top = ((s.y ?? .3) * H) + 'px';
+  const k = eo((t - s.t0) / (s.d ?? 1.2)); n.querySelector('.v').textContent = (s.prefix || '') + fmt(lerp(s.from ?? 0, s.to, k)) + (s.suffix || '');
+  n.querySelector('.v').style.color = s.color || '#fff'; if (s.glow) n.querySelector('.v').style.textShadow = `0 0 40px ${s.glow}`;
+  blurIn(n, io, { dy: 60, s0: .85 }); };
+
+// cutaway — полноэкранная вставка-объяснялка (ref3 белый фон + постер/хлопушка, ref2 «небо» с годами, ref4 тёмный UI)
+const BG = { white: '#f4f5f7', dark: '#07080c', navy: 'radial-gradient(120% 80% at 50% 40%, #0d1a3a 0%, #05070d 70%)',
+  sky: 'linear-gradient(180deg,#2bb8c9 0%,#7fd6e0 60%,#d9f3f5 100%)', teal: 'radial-gradient(100% 70% at 50% 40%, #1f9fa6 0%, #0b4f57 100%)' };
+B.cutaway = (s) => { const dark = !['white', 'sky'].includes(s.bg);
+  const n = $(`<div class="cut" style="background:${BG[s.bg] || s.bg || BG.dark};color:${dark ? '#fff' : '#111'}">
+    ${s.glowColor ? `<div class="glow" style="background:${s.glowColor}"></div>` : ''}
+    ${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ''}${s.title ? `<div class="t">${esc(s.title)}</div>` : ''}
+    ${s.image ? `<div class="im" style="width:${s.iw || 640}px;height:${s.ih || 860}px"><img src="${s.image}"></div>` : ''}
+    ${s.number ? `<div class="n" style="font-size:${s.ns || 240}px;color:${s.numberColor || 'inherit'}">${esc(s.number)}</div>` : ''}
+    ${s.sub ? `<div class="k" style="top:auto;bottom:300px;font-size:52px;opacity:.85">${esc(s.sub)}</div>` : ''}</div>`);
+  return add(s, n, 'full'); };
+U.cutaway = (s, n, t) => { const a = cl((t - s.t0) / .28), b = cl((s.t1 - t) / .22), vis = t >= s.t0 && t <= s.t1;
+  n.style.display = vis ? 'block' : 'none'; if (!vis) return;
+  const x = (1 - eo(a)) * W - (1 - eo(b)) * W; // вход справа, выход влево — «хлыст»
+  n.style.transform = `translateX(${x}px)`; n.style.filter = `blur(${(1 - Math.min(eo(a), eo(b))) * 22}px)`;
+  const lt = t - s.t0, im = n.querySelector('.im'), nu = n.querySelector('.n'), tt = n.querySelector('.t');
+  if (im) { const k = back((lt - .1) / .5); im.style.transform = `translate(-50%,-46%) scale(${lerp(.6, 1, k) * (1 + lt * .015)}) rotate(${(s.rot ?? 0) * (1 - eo(lt / .6))}deg)`; im.style.opacity = cl(k * 1.5); }
+  if (nu) { const k = eo((lt - .15) / .4); nu.style.transform = `translateY(-50%) scale(${lerp(1.4, 1, k)})`; nu.style.opacity = k; nu.style.filter = `blur(${(1 - k) * 14}px)`; }
+  if (tt) { const k = eo((lt - .05) / .35); tt.style.opacity = k; tt.style.transform = `translateY(${(1 - k) * 30}px)`; tt.style.filter = `blur(${(1 - k) * 8}px)`; } };
+
+// phone — светящийся телефон со скрином (ref3)
+B.phone = (s) => { const n = $(`<div style="position:absolute;inset:0;background:${s.bg === false ? 'transparent' : '#000'}">
+   <div class="el phone" style="left:${(W - 560) / 2}px;top:${(H - 1180) / 2}px;box-shadow:0 0 90px ${s.glow || '#ff2d6f'}aa, 0 0 0 3px ${s.glow || '#ff2d6f'}66"><div class="scr"><img src="${s.image}"></div></div></div>`);
+  return add(s, n, 'full'); };
+U.phone = (s, n, t) => { const io = inout(t, s.t0, s.t1, .3, .2); n.style.display = io.vis ? 'block' : 'none';
+  n.style.opacity = Math.min(1, io.k * 1.4); const ph = n.querySelector('.phone');
+  ph.style.transform = `scale(${lerp(.8, 1, io.k) * (1 + (t - s.t0) * .012)})`; ph.style.filter = `blur(${(1 - io.k) * 16}px)`; };
+
+// band — кадр «сжимается» в полосу, сверху/снизу чёрное, маленькое слово (ref3 «незаметно… ролик»)
+B.band = (s) => { const n = $(`<div style="position:absolute;inset:0"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div class="bandtx"></div></div>`);
+  return add(s, n, 'full'); };
+U.band = (s, n, t) => { const io = inout(t, s.t0, s.t1, .25, .2); n.style.display = io.vis ? 'block' : 'none';
+  const h = (s.h ?? .26) * H * io.k; const [tb, bb] = n.querySelectorAll('.bar');
+  tb.style.height = h + 'px'; bb.style.height = h * (s.asym ?? 1.25) + 'px';
+  const tx = n.querySelector('.bandtx'); tx.textContent = s.text || ''; tx.style.top = (H - h * (s.asym ?? 1.25) + Math.min(60, h * .2)) + 'px'; tx.style.opacity = io.k; };
+
+// notif — iOS-уведомление сверху (ref1)
+B.notif = (s) => add(s, $(`<div class="notif"><div class="ic">${s.icon ? `<img src="${s.icon}">` : ''}</div><div><div class="tt">${esc(s.title)}</div><div class="tx">${esc(s.text)}</div></div><div class="tm">${esc(s.time || 'сейчас')}</div></div>`));
+U.notif = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .25); n.style.opacity = io.vis ? io.k : 0;
+  n.style.transform = `translateY(${(1 - back(io.a)) * -260 * (io.b < 1 ? 0 : 1) - (1 - eo(io.b)) * 260}px)`; };
+
+// title — хромированный/светящийся заголовок-хук (ref1 «ТВОИ РАБОТЫ?»)
+B.title = (s) => add(s, $(`<div class="title">${esc(s.text)}</div>`));
+U.title = (s, n, t) => { const io = inout(t, s.t0, s.t1, .5, .3); n.style.top = ((s.y ?? .66) * H) + 'px'; if (s.size) n.style.fontSize = s.size + 'px';
+  blurIn(n, io, { dy: 0, s0: 1.25, blur: 24 }); n.style.letterSpacing = lerp(.25, -.03, io.k) + 'em'; };
+
+// image — свободный стикер/скрин в стеклянной рамке
+B.image = (s) => add(s, $(`<div class="${s.glass === false ? '' : 'glass'}" style="width:${s.w || 600}px;height:${s.h || 400}px;${s.glass === false ? '' : ''}"><img src="${s.src}" style="width:100%;height:100%;object-fit:${s.fit || 'cover'}">${s.glass === false ? '' : '<div class="shine"></div>'}</div>`));
+U.image = (s, n, t) => { const io = inout(t, s.t0, s.t1, .4, .25);
+  n.style.left = ((s.x ?? .5) * W - (s.w || 600) / 2) + 'px'; n.style.top = ((s.y ?? .3) * H - (s.h || 400) / 2) + 'px';
+  blurIn(n, io, { dy: 120, s0: .8, extra: `perspective(1200px) rotateY(${(s.ry ?? 0) + Math.sin(t * .8) * 3}deg) rotateZ(${s.rot ?? 0}deg)` }); };
+
+// chip — стеклянный ярлык-слово (тихий / громкий, настроение / желание): ярлыки, которые «вешают» на героя
+B.chip = (s) => add(s, $(`<div class="chip ${s.accent ? 'a' : ''}">${esc(s.text)}</div>`));
+U.chip = (s, n, t) => { const io = inout(t, s.t0, s.t1, .35, .22);
+  const w = n.offsetWidth; n.style.left = Math.max(30, Math.min(W - 30 - w, (s.x ?? .5) * W - w / 2)) + 'px'; n.style.top = ((s.y ?? .3) * H) + 'px';
+  const fl = Math.sin((t - s.t0) * 1.7 + (s.x ?? 0) * 9) * 8;
+  blurIn(n, io, { dy: 90, s0: .6, extra: `translateY(${fl}px) rotate(${(s.rot ?? 0) * io.k}deg)` }); };
+
+// ======================= Apple-стиль =======================
+// иконки в духе SF Symbols (контур 24x24; часть с заливкой)
+const ICON = {
+  nav: '<polygon points="3 11 22 2 13 21 11 13 3 11" fill="currentColor" stroke="none"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" stroke="none"/>',
+  sun: '<circle cx="12" cy="12" r="4.4" fill="#FFD60A" stroke="none"/><g stroke="#FFD60A"><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="4.6" y1="4.6" x2="6" y2="6"/><line x1="18" y1="18" x2="19.4" y2="19.4"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="19.4" x2="6" y2="18"/><line x1="18" y1="6" x2="19.4" y2="4.6"/></g>',
+  rain: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(2.2 -1.6) scale(.8)" fill="currentColor" stroke="none"/><g stroke="#64D2FF"><line x1="8" y1="17" x2="7" y2="21.5"/><line x1="12.5" y1="17" x2="11.5" y2="21.5"/><line x1="17" y1="17" x2="16" y2="21.5"/></g>',
+  cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor" stroke="none"/>',
+  speaker: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+  quiet: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="#FFD60A" stroke="none"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" fill="#FF375F" stroke="none"/>',
+  chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="currentColor" stroke="none"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  person: '<circle cx="12" cy="7.5" r="4.2" fill="currentColor" stroke="none"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z" fill="currentColor" stroke="none"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#FFD60A" stroke="none"/>',
+};
+const svg = (name, cls = '', color = 'currentColor') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ''}</svg>`;
+const SILH = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.6" fill="#fff"/><path d="M3 25c0-5.3 4-9.2 9-9.2s9 3.9 9 9.2z" fill="#fff"/></svg>';
+const toScreen = (px, py) => [(px - W * .5) * CAM.z + W * .5 + CAM.x, (py - H * .45) * CAM.z + H * .45 + CAM.y];   // точка кадра -> экран (через камеру)
+const fitText = (node) => { if (node.scrollWidth > node.clientWidth + 1) node.style.fontSize = (parseFloat(getComputedStyle(node).fontSize) * node.clientWidth / node.scrollWidth) + 'px'; };
+
+// widget — сетка виджетов iOS; каждый вылетает на пружине в своё время (items[].t), прошлые чуть гаснут
+B.widget = (s) => { const n = $(`<div class="wgrid"></div>`);
+  const S = s.size ?? 310, G = s.gap ?? 28, C = s.cols ?? 2, N = (s.items || []).length, R = Math.ceil(N / C);
+  s._gw = C * S + (C - 1) * G; s._gh = R * S + (R - 1) * G; n.style.width = s._gw + 'px'; n.style.height = s._gh + 'px';
+  s._w = (s.items || []).map((it, i) => { const c = i % C, r = Math.floor(i / C);
+    const d = $(`<div class="wdg th-${it.theme || 'blue'}" style="left:${c * (S + G)}px;top:${r * (S + G)}px;width:${S}px;height:${S}px">
+      <div><div class="lb">${esc(it.label || '')}${it.arrow === false ? '' : svg('nav')}</div><div class="tt">${esc(it.title || '')}</div></div>
+      <div>${it.icon ? svg(it.icon, 'ic') : ''}<div class="sb">${esc(it.sub || '')}</div></div></div>`);
+    n.appendChild(d); return d; });
+  return add(s, n); };
+U.widget = (s, n, t) => { const items = s.items || [], N = items.length;
+  n.style.left = ((s.x ?? .72) * W - s._gw / 2) + 'px'; n.style.top = ((s.y ?? .5) * H - s._gh / 2) + 'px';
+  if (!s._fit) { s._fit = 1; n.querySelectorAll('.tt,.sb,.lb').forEach(fitText); }
+  const lastT = items[N - 1]?.t ?? s.t0;
+  s._w.forEach((d, i) => { const tau = t - (items[i].t ?? s.t0 + i * .2);
+    if (tau < 0) { d.style.opacity = 0; return; }
+    const sp = spring(tau, 11, .6), out = eo(cl((s.t1 + i * .05 - t) / .4));
+    const nx = items[i + 1]?.t; let dk = s.focus === false || nx == null ? 0 : eo((t - nx) / .35);
+    dk *= 1 - eo((t - lastT - .7) / .4);                 // в конце все снова яркие
+    const fl = Math.sin(t * 1.25 + i * 1.9) * 5, ry = Math.sin(t * .55 + i) * 3;
+    d.style.opacity = eo(tau / .22) * out;
+    d.style.filter = `blur(${((1 - eo(tau / .32)) * 12 + (1 - out) * 14).toFixed(2)}px) brightness(${lerp(1, .74, dk).toFixed(3)})`;
+    d.style.transform = `translate3d(0,${(1 - sp) * 150 + fl - (1 - out) * 40}px,${(1 - sp) * -260}px) rotateX(${(1 - sp) * 34}deg) rotateY(${ry}deg) scale(${lerp(.8, 1, sp) * lerp(.88, 1, out)})`;
+  }); };
+
+// imessage — окно переписки: вырастает из аватарок (морф как в App Store), статус под названием меняется по ключам,
+// сообщения появляются с индикатором набора
+B.imessage = (s) => { const w = s.w ?? 600, h = s.h ?? 720;
+  const n = $(`<div class="ims" style="width:${w}px;height:${h}px"><div class="hd"><div class="avs"><div class="av">${SILH}</div>${(s.people ?? 2) > 1 ? `<div class="av">${SILH}</div>` : ''}</div>
+    <div class="tt">${esc(s.title || '')}</div><div class="st"></div></div><div class="bd">${s.stamp ? `<div class="stamp"><b>iMessage</b><br>${esc(s.stamp)}</div>` : ''}</div></div>`);
+  const bd = n.querySelector('.bd');
+  s._r = (s.messages || []).map(m => { const r = $(`<div class="row ${m.side === 'r' ? 'r' : 'l'}">${m.typing ? '<div class="typ"><i></i><i></i><i></i></div>' : ''}<div class="bb">${esc(m.text)}</div></div>`);
+    bd.appendChild(r); return r; });
+  return add(s, n); };
+U.imessage = (s, n, t) => { const w = s.w ?? 600, msgs = s.messages || [], sc = s.scale ?? 1, HD = 176;
+  if (!s._m) { s._m = s._r.map(r => { const ty = r.querySelector('.typ'), bb = r.querySelector('.bb');   // высоты строк меряем один раз
+      const o = { ty, bb, hb: bb.offsetHeight + 12, ht: ty ? ty.offsetHeight + 12 : 0 }; r.style.height = '0px'; return o; });
+    const sp = n.querySelector('.stamp'); s._st = sp ? sp.offsetHeight + 16 : 0;
+    s._hf = s.h ?? HD + 44 + s._st + s._m.reduce((a, o) => a + o.hb, 0); }   // итоговая высота окна
+  let sum = 0;
+  s._m.forEach((o, i) => { const m = msgs[i], ts = m.t - (m.typing || 0), r = s._r[i]; let hh = 0;
+    if (t < ts) { o.bb.style.opacity = 0; if (o.ty) o.ty.style.opacity = 0; }
+    else if (o.ty && t < m.t) { const e = ex((t - ts) / .35); hh = o.ht * e; o.ty.style.display = 'inline-flex'; o.bb.style.display = 'none';
+      o.ty.style.opacity = cl((t - ts) / .12); o.ty.style.transform = `scale(${lerp(.5, 1, spring(t - ts, 14, .6))})`;
+      o.ty.querySelectorAll('i').forEach((d, j) => { d.style.opacity = .35 + .65 * Math.max(0, Math.sin(t * 7 - j * .9)); }); }
+    else { const e = ex((t - m.t) / .4); hh = lerp(o.ty ? o.ht : 0, o.hb, e); if (o.ty) o.ty.style.display = 'none'; o.bb.style.display = 'inline-block';
+      o.bb.style.opacity = cl((t - m.t) / .1); o.bb.style.transform = `scale(${lerp(.55, 1, spring(t - m.t, 14, .58))})`; }
+    r.style.height = hh + 'px'; sum += hh; });
+  const h = s.h ?? HD + 44 + s._st + sum;                       // окно растёт вместе с перепиской
+  n.style.height = h + 'px'; n.style.left = ((s.x ?? .72) * W - w / 2) + 'px'; n.style.top = ((s.y ?? .5) * H - s._hf * sc / 2) + 'px';
+  const a = t - s.t0, kin = ex((a - .12) / .75), kout = eo(cl((s.t1 - t) / .5)), k = Math.min(kin, kout);
+  const ar = 46 * cl(spring(a, 14, .6), 0, 1.1), ax = w / 2, ay = 24 + 42;              // круг аватарок -> окно
+  n.style.clipPath = `inset(${lerp(ay - ar, 0, k)}px ${lerp(w - ax - ar, 0, k)}px ${lerp(h - ay - ar, 0, k)}px ${lerp(ax - ar, 0, k)}px round ${lerp(ar, 46, k)}px)`;
+  n.style.opacity = Math.min(cl(a / .08), cl((s.t1 - t) / .14));
+  n.style.transformOrigin = '50% 0'; n.style.transform = `scale(${sc * lerp(.96, 1, k)})`;
+  const ck = cl((k - .45) / .55);
+  n.querySelector('.tt').style.opacity = ck; n.querySelector('.bd').style.opacity = ck;
+  const st = n.querySelector('.st'); let cur = null; for (const [kt, tx] of (s.status || [])) if (t >= kt) cur = [kt, tx];
+  if (cur) { if (st.textContent !== cur[1]) st.textContent = cur[1]; const e = ex((t - cur[0]) / .4);
+    st.style.opacity = e * ck; st.style.filter = `blur(${(1 - e) * 6}px)`; st.style.transform = `translateY(${(1 - e) * 8}px)`; } else st.style.opacity = 0; };
+
+// statement — крупная фраза по центру; фон размывается и темнеет, обычные субтитры прячутся
+B.statement = (s) => { s.dim ??= .5; s.blur ??= 22; s.hideCaps ??= true; s.fxIn ??= .45; s.fxOut ??= .4;
+  const n = $(`<div class="stm"></div>`);
+  s._l = (s.lines || []).map(l => { let html = esc(l.text); if (l.accent) html = html.replace(esc(l.accent), `<span class="gr">${esc(l.accent)}</span>`);
+    const d = $(`<div class="ln ${l.muted ? 'm' : ''}">${html}</div>`); if (l.size) d.style.fontSize = l.size + 'px'; n.appendChild(d); return d; });
+  return add(s, n); };
+U.statement = (s, n, t) => { n.style.top = ((s.y ?? .5) * H) + 'px';
+  if (s.x != null) { n.style.left = (s.x * W - W / 2) + 'px'; n.style.right = 'auto'; n.style.width = W + 'px'; }
+  const out = eo(cl((s.t1 - t) / .35));
+  s._l.forEach((d, i) => { const l = s.lines[i], t0 = l.t ?? (s.t0 + .12 + i * .3), k = ex((t - t0) / .55);
+    d.style.opacity = cl((t - t0) / .22) * out;
+    d.style.filter = `blur(${((1 - k) * 16 + (1 - out) * 10).toFixed(2)}px)`;
+    d.style.transform = `translateY(${(1 - k) * 34}px) scale(${lerp(1, 1.04, 1 - out)})`; }); };
+
+// fragments — прямоугольники кадра (rects: центр x,y и ширина w в долях кадра) «отрываются» с места
+// и встают дугой из стеклянных панелей; внутри живое видео; фон размывается
+B.fragments = (s) => { s.dim ??= .42; s.blur ??= 16; s.fxIn ??= .9;
+  const pw = s.w ?? 330, ph = s.h ?? 430, n = $(`<div style="position:absolute;inset:0;perspective:1600px;perspective-origin:50% 45%"></div>`);
+  s._p = (s.rects || []).map(r => { const d = $(`<div class="frag"><canvas></canvas><div class="hl"></div></div>`), cv = d.querySelector('canvas');
+    const cw = (r.w ?? .2) * W, ch = cw * ph / pw; cv.width = Math.round(cw); cv.height = Math.round(ch); n.appendChild(d);
+    return { d, cv, ctx: cv.getContext('2d'), hl: d.querySelector('.hl'), cx: r.x * W, cy: r.y * H, cw, ch }; });
+  return add(s, n); };
+U.fragments = (s, n, t) => { const N = s._p.length, pw = s.w ?? 330, ph = s.h ?? 430, R = s.r ?? 1100, span = s.span ?? 64;
+  const ax = (s.x ?? .5) * W, ay = (s.y ?? .45) * H, sc = base.naturalWidth ? base.naturalWidth / W : 1;
+  s._p.forEach((p, i) => {
+    const pk = ex((t - s.t0 - i * (s.stagger ?? .08)) / (s.d ?? 1)), out = eo(cl((s.t1 - t - (N - 1 - i) * .05) / .4));
+    if (base.complete && base.naturalWidth) p.ctx.drawImage(base, (p.cx - p.cw / 2) * sc, (p.cy - p.ch / 2) * sc, p.cw * sc, p.ch * sc, 0, 0, p.cv.width, p.cv.height);
+    const [sx, sy] = toScreen(p.cx, p.cy), ang = N > 1 ? -span / 2 + span * i / (N - 1) : 0, rad = ang * Math.PI / 180;
+    const fx = ax + Math.sin(rad) * R, fz = R - Math.cos(rad) * R;           // вогнутая дуга вокруг зрителя
+    const w = lerp(p.cw * CAM.z, pw, pk), h = lerp(p.ch * CAM.z, ph, pk);
+    const x = lerp(sx, fx, pk), y = lerp(sy, ay, pk) + Math.sin(t * 1.3 + i * 1.7) * 6 * pk;
+    p.d.style.width = w + 'px'; p.d.style.height = h + 'px'; p.d.style.borderRadius = (pk * (s.radius ?? 30)) + 'px';
+    p.d.style.transform = `translate3d(${x - w / 2}px,${y - h / 2 - (1 - out) * 40}px,${fz * pk + Math.sin(pk * Math.PI) * (s.lift ?? 140)}px) rotateY(${-ang * pk}deg) scale(${lerp(.9, 1, out)})`;
+    p.d.style.opacity = t < s.t0 ? 0 : out; p.d.style.filter = `blur(${(1 - out) * 12}px)`;
+    p.d.style.boxShadow = `0 ${30 * pk}px ${80 * pk}px rgba(0,0,0,${.55 * pk})`; p.hl.style.opacity = pk; }); };
+
+// styles — переключатель стилей/режимов как в камере iPhone: активный пункт жёлтый в стеклянной капсуле,
+// лента едет к нему, а кадр перекрашивается (tint: [r,g,b,a])
+B.styles = (s) => { const n = $(`<div class="sty"><div class="pill"></div><div class="rw"></div></div>`), rw = n.querySelector('.rw');
+  s._it = (s.items || []).map(it => { const d = $(`<div class="it">${esc(it.text)}</div>`); rw.appendChild(d); return d; });
+  return add(s, n); };
+U.styles = (s, n, t) => { const items = s.items || [], io = inout(t, s.t0, s.t1, .45, .35), G = s.gap ?? 70, X = (s.x ?? .5) * W;
+  if (!s._x) { let acc = 0; s._iw = s._it.map(d => d.offsetWidth); s._x = s._iw.map(w => { const x = acc + w / 2; acc += w + G; return x; }); }
+  let a = 0; items.forEach((it, i) => { if (t >= (it.t ?? s.t0)) a = i; });
+  const pv = a > 0 ? a - 1 : 0, k = a > 0 ? ex((t - items[a].t) / .5) : 1;
+  const cx = lerp(s._x[pv], s._x[a], k), pw = lerp(s._iw[pv], s._iw[a], k) + 64;
+  n.querySelector('.rw').style.transform = `translateX(${X - cx}px)`;
+  const pill = n.querySelector('.pill'); pill.style.left = (X - pw / 2) + 'px'; pill.style.width = pw + 'px';
+  s._it.forEach((d, i) => { d.style.left = s._x[i] + 'px'; const on = i === a ? k : (i === pv && pv !== a ? 1 - k : 0);
+    d.style.color = `rgb(255,${Math.round(lerp(255, 214, on))},${Math.round(lerp(255, 10, on))})`;
+    d.style.opacity = 1 - Math.min(.7, Math.abs(s._x[i] - cx) / 800); });
+  const c0 = items[pv].tint, c1 = items[a].tint, A0 = c0 || (c1 && [...c1.slice(0, 3), 0]), A1 = c1 || (c0 && [...c0.slice(0, 3), 0]);
+  if (A0 && A1) { const m = A0.map((v, j) => lerp(v, A1[j], k)); m[3] *= io.k; FX.mood = m; }
+  n.style.opacity = io.vis ? io.k : 0; n.style.transform = `translateY(${(1 - io.k) * 50}px)`; n.style.filter = `blur(${(1 - io.k) * 8}px)`; };
+
+// focus — портретный режим: фон уходит в размытие (маска-эллипс вокруг героя), рамка фокуса iPhone
+B.focus = (s) => { const n = $(`<div style="position:absolute;inset:0"></div>`);
+  if (s.box) n.appendChild($(`<div class="fbox"><div class="sq"></div><div class="ex">${svg('sun')}</div></div>`)); return add(s, n); };
+U.focus = (s, n, t) => { const io = inout(t, s.t0, s.t1, s.in ?? .6, s.out ?? .4); FX.dof = { k: io.k, s };
+  const b = n.querySelector('.fbox'); if (!b) return; const bx = s.box, sz = bx.s ?? 220, tb = t - s.t0 - (bx.delay ?? .1);
+  const [X, Y] = toScreen(bx.x * W, bx.y * H);
+  b.style.left = (X - sz / 2) + 'px'; b.style.top = (Y - sz / 2) + 'px'; b.style.width = b.style.height = sz + 'px';
+  b.style.transform = `scale(${lerp(1.45, 1, ex(tb / .35))})`;
+  b.style.opacity = tb < 0 ? 0 : Math.min(cl(tb / .08), lerp(1, .45, eo((tb - 1) / .6)), io.b < 1 ? eo(io.b) : 1); };
+
+// fade — затемнение/высветление всего кадра (from -> to за t0..t1)
+B.fade = (s) => add(s, $(`<div style="position:absolute;inset:0;background:${s.color || '#000'}"></div>`), 'full');
+U.fade = (s, n, t) => { n.style.opacity = lerp(s.from ?? 1, s.to ?? 0, eio((t - s.t0) / Math.max(.01, s.t1 - s.t0))); };
+
+// endcard — аватар + имя + ник на чёрном (ref1 финал)
+B.endcard = (s) => add(s, $(`<div class="end"><div class="av"><img src="${s.avatar}"></div><div class="nm">${esc(s.name)}</div><div class="hd">${esc(s.handle)}</div></div>`), 'full');
+U.endcard = (s, n, t) => { const io = inout(t, s.t0, s.t1 + 1, .5, .01); n.style.display = io.vis ? 'flex' : 'none';
+  n.style.opacity = eo(io.a); const av = n.querySelector('.av'); av.style.transform = `scale(${lerp(.7, 1, back(io.a))})`;
+  n.querySelectorAll('.nm,.hd').forEach((x, i) => { const k = eo((t - s.t0 - .15 - i * .08) / .4); x.style.opacity = k; x.style.transform = `translateY(${(1 - k) * 20}px)`; x.style.filter = `blur(${(1 - k) * 6}px)`; }); };
+
+// flash / whip — переходы (обрабатываются в renderAt)
+B.flash = (s) => null; B.whip = (s) => null;
+
+for (const s of (P.elements || [])) { const b = B[s.type]; if (!b) { console.error('unknown element', s.type); continue; } if (s.t1 == null && s.t0 != null) s.t1 = s.t0 + 2; b(s); }
+const FLASH = (P.elements || []).filter(s => s.type === 'flash'), WHIP = (P.elements || []).filter(s => s.type === 'whip');
+
+// ======================= зерно =======================
+const gctx = document.getElementById('grain').getContext('2d');
+const gcv = document.getElementById('grain'); gcv.width = W / 2; gcv.height = H / 2;
+const gimg = gctx.createImageData(W / 2, H / 2);
+function grain(t) { let s = (Math.floor(t * FPS) * 9301 + 49297) % 233280;
+  for (let i = 0; i < gimg.data.length; i += 4) { s = (s * 9301 + 49297) % 233280; const v = s / 233280 * 255; gimg.data[i] = gimg.data[i + 1] = gimg.data[i + 2] = v; gimg.data[i + 3] = 255; }
+  gctx.putImageData(gimg, 0, 0); }
+
+// ======================= кадр =======================
+const cam = document.getElementById('cam'), flashEl = document.getElementById('flash');
+const moodEl = document.getElementById('mood'), dimEl = document.getElementById('dim');
+const dofCv = document.getElementById('dof'), dctx = dofCv.getContext('2d'); dofCv.width = W; dofCv.height = H;
+let FX = { blur: 0, dim: 0, caps: 1, mood: null, dof: null }, CAM = { z: 1, x: 0, y: 0, rot: 0 };
+window.setFrame = (src) => new Promise(r => { if (!src) return r(); base.onload = r; base.onerror = r; base.src = src; });
+window.renderAt = (t) => {
+  const c = camAt(t); CAM = c; FX = { blur: 0, dim: 0, caps: 1, mood: null, dof: null };
+  let wb = 0, wx = 0; for (const w of WHIP) { const k = (t - w.t) / (w.d ?? .22); if (k > -1 && k < 1) { const e = 1 - Math.abs(k); wb += e * e * 40; wx += Math.sign(k) * e * e * -260; } }
+  cam.style.transform = `translate(${c.x + wx}px,${c.y}px) scale(${c.z}) rotate(${c.rot}deg)`;
+  cam.style.filter = wb > .5 ? `blur(${wb}px)` : 'none';
+  for (const { spec, node } of EL) { const u = U[spec.type]; if (!u) continue;
+    const near = t >= spec.t0 - .05 && t <= spec.t1 + .6;
+    node.style.visibility = near ? 'visible' : 'hidden'; if (!near) continue;
+    u(spec, node, t);
+    if (spec.dim || spec.blur || spec.hideCaps) {   // любой элемент может размыть/затемнить фон и спрятать субтитры
+      const k = inout(t, spec.t0, spec.t1, spec.fxIn ?? .5, spec.fxOut ?? .4).k;
+      FX.dim = Math.max(FX.dim, k * (spec.dim || 0)); FX.blur = Math.max(FX.blur, k * (spec.blur || 0));
+      if (spec.hideCaps) FX.caps = Math.min(FX.caps, 1 - k); } }
+  if (FX.blur > .3 || FX.dim > .004) { dimEl.style.display = 'block'; dimEl.style.background = `rgba(0,0,0,${FX.dim.toFixed(3)})`;
+    dimEl.style.backdropFilter = FX.blur > .3 ? `blur(${FX.blur.toFixed(1)}px)` : 'none'; } else dimEl.style.display = 'none';
+  moodEl.style.background = FX.mood ? `rgba(${Math.round(FX.mood[0])},${Math.round(FX.mood[1])},${Math.round(FX.mood[2])},${FX.mood[3].toFixed(3)})` : 'transparent';
+  if (FX.dof && FX.dof.k > .01 && base.naturalWidth) { const f = FX.dof.s; dofCv.style.display = 'block'; dctx.drawImage(base, 0, 0, W, H);
+    dofCv.style.filter = `blur(${(FX.dof.k * (f.bokeh ?? 14)).toFixed(1)}px)`;   // bokeh, не blur: blur у элементов размывает весь кадр
+    const m = `radial-gradient(ellipse ${(f.rx ?? .22) * W}px ${(f.ry ?? .6) * H}px at ${(f.x ?? .5) * W}px ${(f.y ?? .5) * H}px, transparent ${f.core ?? 50}%, #000 100%)`;
+    dofCv.style.webkitMaskImage = m; dofCv.style.maskImage = m; } else dofCv.style.display = 'none';
+  let fl = 0; for (const f of FLASH) { const k = (t - f.t) / (f.d ?? .25); if (k >= 0 && k < 1) fl = Math.max(fl, (1 - k) * (f.a ?? .9)); }
+  flashEl.style.opacity = fl; flashEl.style.background = FLASH[0]?.color || '#fff';
+  drawCaps(t, FX.caps);
+  if (ST.grain) grain(t);
+};
+// звуки: что и когда (берётся рендером для sfx.cjs)
+window.getSfx = () => { const ev = [];
+  for (const s of (P.elements || [])) { const t0 = s.t0 ?? s.t;
+    if (s.type === 'cards') { ev.push({ t: t0 - .05, k: 'whoosh' }); (s.images || []).forEach((_, i) => ev.push({ t: t0 + .2 + i * .06, k: 'pop' })); }
+    if (s.type === 'card' || s.type === 'image' || s.type === 'chip') ev.push({ t: t0, k: 'pop' });
+    if (s.type === 'counter') { for (let x = 0; x < (s.d ?? 1.2); x += .08) ev.push({ t: t0 + x, k: 'tick' }); ev.push({ t: t0 + (s.d ?? 1.2), k: 'coin' }); }
+    if (s.type === 'cutaway') { ev.push({ t: t0 - .08, k: 'whoosh' }); ev.push({ t: s.t1 - .12, k: 'whoosh' }); }
+    if (s.type === 'phone' || s.type === 'band' || s.type === 'whip') ev.push({ t: t0 - .08, k: 'whoosh' });
+    if (s.type === 'flash' || s.type === 'title') ev.push({ t: t0, k: 'hit' });
+    if (s.type === 'notif') ev.push({ t: t0 + .1, k: 'ding' });
+    if (s.type === 'endcard') ev.push({ t: t0 + .1, k: 'success' });
+    if (s.type === 'widget') (s.items || []).forEach((it, i) => ev.push({ t: it.t ?? t0 + i * .2, k: 'pop' }));
+    if (s.type === 'imessage') { ev.push({ t: t0, k: 'pop' }); (s.messages || []).forEach(m => ev.push({ t: m.t, k: 'pop' })); }
+    if (s.type === 'statement' || s.type === 'fragments') ev.push({ t: t0 - .05, k: 'whoosh' });
+    if (s.type === 'styles') (s.items || []).forEach((it, i) => { if (i) ev.push({ t: it.t, k: 'tick' }); }); }
+  for (const p of (P.camera?.punches || [])) if (p.sfx !== false) ev.push({ t: p.t, k: p.sfx || 'hit' });
+  for (const c of (P.captions || [])) if (c.sfx) ev.push({ t: c.t0, k: c.sfx });
+  return ev.concat(P.sfx || []).filter(e => e.t >= 0).sort((a, b) => a.t - b.t); };
+
+(async () => {
+  await document.fonts.ready; fitCaps();
+  const imgs = [...document.querySelectorAll('img')].filter(i => i.src && i.id !== 'base');
+  await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  renderAt(0); window.READY = true;
+})();
+</script></body></html>
